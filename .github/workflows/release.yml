@@ -65,14 +65,14 @@ jobs:
 
       - name: Decode the signing keystore
         env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_HEX: ${{ secrets.KEYSTORE_HEX }}
         shell: bash
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::Secret KEYSTORE_BASE64 is missing. Add the 4 signing secrets (see README)."
+          if [ -z "$KEYSTORE_HEX" ]; then
+            echo "::error::Secret KEYSTORE_HEX is missing. Add the 4 signing secrets (see README)."
             exit 1
           fi
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+          echo "$KEYSTORE_HEX" | xxd -r -p > "$RUNNER_TEMP/release.keystore"
           echo "KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
           ls -la "$RUNNER_TEMP/release.keystore"
           sha256sum "$RUNNER_TEMP/release.keystore"
