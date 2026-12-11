@@ -75,6 +75,7 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
           echo "KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
           ls -la "$RUNNER_TEMP/release.keystore"
+          sha256sum "$RUNNER_TEMP/release.keystore"
 
       - name: Build signed release APK
         working-directory: android
