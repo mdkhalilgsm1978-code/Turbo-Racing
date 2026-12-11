@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Capacitor / Android build artifacts
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/capacitor-cordova-android-plugins/build/
+*.apk
+*.aab
+
+# Signing secrets — never commit these
+*.jks
+*.keystore
+keystore.properties
+
+# Logs / OS files
+*.log
+.DS_Store
+.idea/
+.vscode/
