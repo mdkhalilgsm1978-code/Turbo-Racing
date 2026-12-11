@@ -97,22 +97,22 @@ New repository secret** and add:
 
 | Secret | Value |
 | --- | --- |
-| `KEYSTORE_BASE64` | Base64 of the keystore file (command below) |
+| `KEYSTORE_HEX` | Hex of the keystore file (command below) |
 | `KEYSTORE_PASSWORD` | The keystore password you set |
 | `KEY_ALIAS` | The alias (e.g. `upload`) |
 | `KEY_PASSWORD` | The key password (often the same as the keystore password) |
 
-Create the base64 value:
+Create the hex value:
 
 ```bash
 # macOS / Linux
-base64 -w 0 release.keystore > keystore-base64.txt
+xxd -p -c 100000 release.keystore > keystore-hex.txt
 
 # Windows PowerShell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("release.keystore")) | Set-Content keystore-base64.txt
+[Convert]::ToHexString([IO.File]::ReadAllBytes("release.keystore")).ToLower() | Set-Content keystore-hex.txt
 ```
 
-Copy the whole contents of `keystore-base64.txt` into the `KEYSTORE_BASE64`
+Copy the whole contents of `keystore-hex.txt` into the `KEYSTORE_HEX`
 secret (one long line, no spaces or line breaks).
 
 ### 3. Trigger a release build
@@ -148,11 +148,11 @@ the Play Store.
 
 ## Troubleshooting
 
-- **`Secret KEYSTORE_BASE64 is missing`** — add the 4 secrets (step 2). Secret
+- **`Secret KEYSTORE_HEX is missing`** — add the 4 secrets (step 2). Secret
   names are case-sensitive.
-- **`base64: invalid input` or keystore decode errors** — the base64 secret
+- **Keystore decode errors** — the hex secret
   probably contains line breaks or spaces. Regenerate it as one line
-  (`base64 -w 0`) and paste it again.
+  (`xxd -p -c 100000`) and paste it again.
 - **`Keystore was tampered with, or password was incorrect`** —
   `KEYSTORE_PASSWORD` does not match the keystore. **`Failed to read key ...
   from store`** — `KEY_ALIAS` or `KEY_PASSWORD` is wrong.
