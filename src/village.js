@@ -127,12 +127,12 @@ export function makeWaterMaterial(deepColor = 0x1f6f8b, shallowColor = 0x53b3c9)
 const dummy = new THREE.Object3D();
 
 function frondGeometry() {
-  const geo = new THREE.PlaneGeometry(0.85, 3.4, 1, 5);
+  const geo = new THREE.PlaneGeometry(0.52, 3.6, 1, 5);
   geo.translate(0, 1.7, 0);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const y = pos.getY(i);
-    pos.setZ(i, -(y * y) * 0.16);
+    pos.setZ(i, -(y * y) * 0.2);
     pos.setX(i, pos.getX(i) * (1 - y / 4.2));
   }
   geo.computeVertexNormals();
@@ -186,7 +186,7 @@ export function addBananaTrees(group, placements, rand) {
   const trunkGeo = new THREE.CylinderGeometry(0.16, 0.24, 2.6, 7);
   trunkGeo.translate(0, 1.3, 0);
   const trunks = new THREE.InstancedMesh(trunkGeo, std(0x5d8a3c), placements.length);
-  const leafGeo = new THREE.PlaneGeometry(1.05, 3.0, 1, 4);
+  const leafGeo = new THREE.PlaneGeometry(0.72, 3.0, 1, 4);
   leafGeo.translate(0, 1.5, 0);
   const pos = leafGeo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
@@ -271,8 +271,8 @@ export function addBamboo(group, placements, rand) {
 
 export function addGrassTufts(group, placements, rand, color = 0x4e8f3a) {
   if (!placements.length) return;
-  const geo = new THREE.ConeGeometry(0.34, 0.85, 5);
-  geo.translate(0, 0.4, 0);
+  const geo = new THREE.ConeGeometry(0.42, 0.55, 6);
+  geo.translate(0, 0.26, 0);
   const mesh = new THREE.InstancedMesh(geo, windMaterial(std(color, { flatShading: true }), 0.1), placements.length);
   placements.forEach((p, i) => {
     dummy.position.set(p.x, 0, p.z);
@@ -286,11 +286,11 @@ export function addGrassTufts(group, placements, rand, color = 0x4e8f3a) {
 
 export function addFlowers(group, placements, rand) {
   if (!placements.length) return;
-  const geo = new THREE.IcosahedronGeometry(0.16, 0);
+  const geo = new THREE.IcosahedronGeometry(0.11, 0);
   const mesh = new THREE.InstancedMesh(geo, std(0xffffff, { flatShading: true }), placements.length);
   const colors = [0xff5d8f, 0xffd60a, 0xff7b00, 0xffffff, 0xc77dff, 0xff2e63].map(c => new THREE.Color(c));
   placements.forEach((p, i) => {
-    dummy.position.set(p.x, 0.32 * p.s, p.z);
+    dummy.position.set(p.x, 0.22 * p.s, p.z);
     dummy.rotation.set(0, p.r, 0);
     dummy.scale.setScalar(p.s);
     dummy.updateMatrix();

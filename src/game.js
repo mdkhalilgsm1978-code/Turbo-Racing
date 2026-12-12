@@ -289,14 +289,15 @@ export class Game {
 
     // Palms framing the scene + trees + bamboo
     const palmSpots = [
-      [-7.5, -6.5, 1.15], [7.8, -5.5, 1.0], [-11, 2, 0.95], [11.5, 3.5, 1.2],
-      [-5.5, -12, 1.05], [6, -12.5, 0.9], [-16, -9, 1.25], [17, -8, 1.1],
-      [-14, 9, 1.0], [15, 10, 0.95], [0, -34, 1.3], [-20, -30, 1.15], [21, -31, 1.2]
+      [-13.5, -7.5, 1.15], [14, -6.5, 1.0], [-16, 3, 0.95], [16.5, 4.5, 1.2],
+      [-9.5, -13, 1.05], [10, -13.5, 0.9], [-19, -10, 1.25], [20, -9, 1.1],
+      [-17, 11, 1.0], [18, 12, 0.95], [0, -34, 1.3], [-20, -30, 1.15], [21, -31, 1.2],
+      [-24, -2, 1.2], [25, -1, 1.15]
     ].map(([x, z, s]) => ({ x, z, s, r: rand() * 6.28 }));
     addPalms(group, palmSpots, rand);
     addBananaTrees(group, [
-      { x: -9.5, z: -3, s: 1.1, r: 1 }, { x: 9.8, z: -1, s: 1.0, r: 2 },
-      { x: -13, z: 6, s: 1.2, r: 3 }, { x: 13.5, z: 7, s: 1.05, r: 4 }
+      { x: -14.5, z: -3, s: 1.1, r: 1 }, { x: 14.8, z: -1, s: 1.0, r: 2 },
+      { x: -16, z: 7, s: 1.2, r: 3 }, { x: 16.5, z: 8, s: 1.05, r: 4 }
     ], rand);
     addMangoTrees(group, [
       { x: -18, z: -16, s: 1.25, r: 1 }, { x: 19, z: -15, s: 1.15, r: 2 },
@@ -330,8 +331,8 @@ export class Game {
       }
       return out;
     };
-    addGrassTufts(group, scatterRing(130, 6, 34), rand);
-    addFlowers(group, scatterRing(80, 5.8, 26), rand);
+    addGrassTufts(group, scatterRing(130, 6.5, 34).map(p => ({ ...p, s: p.s * 0.55 })), rand);
+    addFlowers(group, scatterRing(80, 6.2, 26).map(p => ({ ...p, s: p.s * 0.6 })), rand);
     const reeds = [], lilies = [];
     for (let i = 0; i < 46; i++) {
       reeds.push({ x: -34 + rand() * 68, z: -13.4 - rand() * 1.6, s: 0.8 + rand() * 0.7, r: rand() * 3 });
@@ -415,11 +416,13 @@ export class Game {
     const garage = this.showcaseView === 'garage';
     if (!garage && !this._showcaseDragging) this._orbitAngle += dt * 0.07;
     const angle = garage ? 0.5 : this._orbitAngle;
-    const dist = garage ? 9.4 : 10.6;
+    const dist = garage ? 10.4 : 10.6;
     const targetPos = new THREE.Vector3(
-      Math.sin(angle) * dist, garage ? 2.1 : 2.7, Math.cos(angle) * dist);
+      Math.sin(angle) * dist, garage ? 2.2 : 2.7, Math.cos(angle) * dist);
     this.camera.position.lerp(targetPos, 1 - Math.exp(-2.6 * dt));
-    this.camera.lookAt(0, 0.8, 0);
+    // In the garage the info panel covers the right half: aim right of the
+    // car so the whole car is visible on the left.
+    this.camera.lookAt(garage ? 2.6 : 0, 0.8, 0);
     this.camera.fov += (56 - this.camera.fov) * (1 - Math.exp(-4 * dt));
     this.camera.updateProjectionMatrix();
   }

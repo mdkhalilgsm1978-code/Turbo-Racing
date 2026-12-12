@@ -1143,3 +1143,36 @@ input[type="range"] { accent-color: var(--forest); }
   border: 2px solid var(--gold); color: var(--cream); border-radius: 12px;
 }
 .screen-dim { background: rgba(38, 28, 16, 0.55); }
+
+/* ---------- v3.0.2 fixes from phone screenshots ---------- */
+/* Menu fits under the top bar on short landscape screens */
+#screen-menu { padding-top: 86px; align-items: flex-start; }
+.menu-left { margin-left: 1.6vw; width: min(430px, 46vw); }
+.game-title { margin-bottom: 1.6vh; padding: 7px 16px 9px; }
+.title-turbo { font-size: clamp(20px, 4.4vh, 40px); }
+.title-racing { font-size: clamp(24px, 5.2vh, 46px); }
+.menu-buttons { gap: 1.05vh; }
+.menu-buttons .btn {
+  font-size: clamp(15px, 2.6vh, 20px);
+  padding: 0.52em 1.1em;
+  text-align: left;
+}
+.btn-play { font-size: clamp(18px, 3.2vh, 25px) !important; }
+.menu-selection { margin-top: 1.4vh; font-size: clamp(13px, 2.2vh, 17px); }
+/* Popups never run off the top of the screen */
+.popup-card { max-height: 94vh; overflow-y: auto; }
+#popup-layer { padding: 10px; }
+/* Round avatar */
+.avatar-face { border-radius: 50%; overflow: hidden; }
+
+/* Garage readability: inactive tabs, car name, screen titles */
+.tab-btn { color: #E8D9B8; }
+.tab-btn.active { color: #FFF7E0; }
+.car-name, .car-meta {
+  color: #FFF3D6;
+  text-shadow: 0 2px 0 rgba(58,36,16,0.9), 0 0 14px rgba(58,36,16,0.75);
+}
+.screen-title {
+  text-shadow: 0 2px 0 rgba(58,36,16,0.9), 0 0 14px rgba(58,36,16,0.8);
+}
+.garage-panel { width: min(560px, 52vw); }

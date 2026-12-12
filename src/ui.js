@@ -488,7 +488,7 @@ export class UI {
     $('garage-car-sub').textContent =
       `Tier ${car.tier} · Top speed ${Math.round(physics.topSpeed * 3.6)} km/h` +
       (owned ? (selected ? ' · ✓ Selected' : ' · Owned') : ` · 🔒 ${fmt(car.price)} coins`);
-    this.game.updateShowcaseCar(car, getCustomization(car.id), !owned);
+    this.game.updateShowcaseCar(car, getCustomization(car.id), false);
     if (animateCar) {
       gsap.fromTo('#garage-car-name', { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: 'back.out(2)' });
     }
