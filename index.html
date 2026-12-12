@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#070b1a" />
-  <title>Turbo Racing</title>
+  <meta name="theme-color" content="#2f5d3a" />
+  <title>Golden Village Racing</title>
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
@@ -15,12 +15,12 @@
   <!-- ============ SPLASH ============ -->
   <section id="splash">
     <div class="splash-logo">
-      <div class="logo-turbo">TURBO</div>
+      <div class="logo-turbo">GOLDEN VILLAGE</div>
       <div class="logo-racing">RACING</div>
       <div class="logo-sweep"></div>
     </div>
     <div class="splash-road"><div id="splash-bar"></div><div class="splash-car">🏎️</div></div>
-    <div class="splash-tip" id="splash-tip">Loading…</div>
+    <div class="splash-tip" id="splash-tip" data-i18n="loading">Loading the village…</div>
   </section>
 
   <!-- ============ TOP BAR (menu screens) ============ -->
@@ -45,13 +45,13 @@
   <!-- ============ MAIN MENU ============ -->
   <section id="screen-menu" class="screen hidden">
     <div class="menu-left">
-      <h1 class="game-title"><span class="title-turbo">TURBO</span><span class="title-racing">RACING</span></h1>
+      <h1 class="game-title"><span class="title-turbo">GOLDEN VILLAGE</span><span class="title-racing">RACING</span></h1>
       <nav class="menu-buttons">
-        <button id="btn-play" class="btn btn-play">▶&nbsp; PLAY</button>
-        <button id="btn-levels" class="btn">🗺️&nbsp; LEVELS</button>
-        <button id="btn-garage" class="btn">🏎️&nbsp; GARAGE</button>
-        <button id="btn-shop" class="btn">🛒&nbsp; SHOP</button>
-        <button id="btn-settings" class="btn">⚙️&nbsp; SETTINGS</button>
+        <button id="btn-play" data-i18n="play" class="btn btn-play">▶  PLAY</button>
+        <button id="btn-levels" data-i18n="levels" class="btn">🗺️  LEVELS</button>
+        <button id="btn-garage" data-i18n="garage" class="btn">🚗  GARAGE</button>
+        <button id="btn-shop" data-i18n="shop" class="btn">🛒  SHOP</button>
+        <button id="btn-settings" data-i18n="settings" class="btn">⚙️  SETTINGS</button>
       </nav>
       <div class="menu-selection" id="menu-selection"></div>
     </div>
@@ -61,7 +61,7 @@
   <section id="screen-levels" class="screen hidden">
     <div class="screen-head">
       <button class="btn btn-back" data-back="menu">←</button>
-      <h2>LEVELS</h2>
+      <h2 data-i18n="levelsTitle">LEVELS</h2>
       <div class="stars-total">⭐ <span id="levels-stars">0</span>/90</div>
     </div>
     <div id="level-map-scroll">
@@ -73,7 +73,7 @@
   <section id="screen-garage" class="screen hidden">
     <div class="screen-head">
       <button class="btn btn-back" data-back="menu">←</button>
-      <h2>GARAGE</h2>
+      <h2 data-i18n="garageTitle">GARAGE</h2>
       <div class="garage-car-nav">
         <button id="garage-prev" class="btn btn-arrow">◀</button>
         <div class="garage-car-title">
@@ -83,12 +83,12 @@
         <button id="garage-next" class="btn btn-arrow">▶</button>
       </div>
     </div>
-    <div id="garage-drag-hint">⟲ drag to rotate</div>
+    <div id="garage-drag-hint" data-i18n="dragRotate">⟲ drag to rotate</div>
     <aside class="garage-panel glass">
       <div class="garage-tabs">
-        <button class="garage-tab active" data-tab="upgrade">UPGRADE</button>
-        <button class="garage-tab" data-tab="paint">PAINT</button>
-        <button class="garage-tab" data-tab="parts">PARTS</button>
+        <button class="garage-tab active" data-tab="upgrade" data-i18n="upgrade">UPGRADE</button>
+        <button class="garage-tab" data-tab="paint" data-i18n="paint">PAINT</button>
+        <button class="garage-tab" data-tab="parts" data-i18n="parts">ACCESSORIES</button>
       </div>
       <div id="garage-tab-upgrade" class="garage-tab-body"></div>
       <div id="garage-tab-paint" class="garage-tab-body hidden"></div>
@@ -101,21 +101,21 @@
   <section id="screen-shop" class="screen hidden">
     <div class="screen-head">
       <button class="btn btn-back" data-back="menu">←</button>
-      <h2>SHOP</h2>
+      <h2 data-i18n="shopTitle">SHOP</h2>
     </div>
     <div class="shop-layout">
       <div class="shop-wheel glass">
-        <h3>🎡 DAILY FREE SPIN</h3>
+        <h3 data-i18n="dailySpin">🎡 DAILY FREE SPIN</h3>
         <div class="wheel-wrap">
           <div class="wheel-pointer">▼</div>
           <canvas id="spin-wheel" width="300" height="300"></canvas>
           <div class="wheel-hub">🪙</div>
         </div>
-        <button id="btn-spin" class="btn btn-primary btn-wide">SPIN FREE</button>
-        <div class="spin-note" id="spin-note">One free spin every day!</div>
+        <button id="btn-spin" class="btn btn-primary btn-wide" data-i18n="spinFree">SPIN FREE</button>
+        <div class="spin-note" id="spin-note" data-i18n="spinNote">One free spin every day!</div>
       </div>
       <div class="shop-achievements glass">
-        <h3>🏆 ACHIEVEMENTS</h3>
+        <h3 data-i18n="achievements">🏆 ACHIEVEMENTS</h3>
         <div id="achievement-list"></div>
       </div>
     </div>
@@ -135,21 +135,21 @@
       </div>
       <div class="prerace-info glass">
         <div class="prerace-mode segmented" id="prerace-mode">
-          <button data-value="race" class="active">🏁 RACE</button>
-          <button data-value="timetrial">⏱ TIME TRIAL</button>
+          <button data-value="race" class="active" data-i18n="race">🏁 RACE</button>
+          <button data-value="timetrial" data-i18n="timeTrial">⏱ TIME TRIAL</button>
         </div>
         <div id="prerace-goals"></div>
         <div class="prerace-row">
-          <span>AI Difficulty</span>
+          <span data-i18n="aiDifficulty">AI Difficulty</span>
           <div class="segmented" id="prerace-difficulty">
-            <button data-value="easy">Easy</button>
-            <button data-value="medium">Medium</button>
-            <button data-value="hard">Hard</button>
+            <button data-value="easy" data-i18n="easy">Easy</button>
+            <button data-value="medium" data-i18n="medium">Medium</button>
+            <button data-value="hard" data-i18n="hard">Hard</button>
           </div>
         </div>
-        <div class="prerace-row"><span>Your car</span><strong id="prerace-car"></strong></div>
-        <div class="prerace-row"><span>Best lap</span><strong id="prerace-best">--:--.---</strong></div>
-        <button id="btn-start-race" class="btn btn-start">START ▶</button>
+        <div class="prerace-row"><span data-i18n="yourCar">Your car</span><strong id="prerace-car"></strong></div>
+        <div class="prerace-row"><span data-i18n="bestLap">Best lap</span><strong id="prerace-best">--:--.---</strong></div>
+        <button id="btn-start-race" class="btn btn-start" data-i18n="start">START ▶</button>
       </div>
     </div>
   </section>
@@ -158,56 +158,63 @@
   <section id="screen-settings" class="screen hidden">
     <div class="screen-head">
       <button class="btn btn-back" data-back="menu">←</button>
-      <h2>SETTINGS</h2>
+      <h2 data-i18n="settingsTitle">SETTINGS</h2>
     </div>
     <div class="panel glass settings-panel">
       <div class="setting-row">
-        <label>Graphics</label>
+        <label data-i18n="graphics">Graphics</label>
         <div class="segmented" id="setting-graphics">
-          <button data-value="low">Low</button>
-          <button data-value="medium">Medium</button>
-          <button data-value="high">High</button>
+          <button data-value="low" data-i18n="low">Low</button>
+          <button data-value="medium" data-i18n="medium">Medium</button>
+          <button data-value="high" data-i18n="high">High</button>
         </div>
       </div>
       <div class="setting-row">
-        <label>Difficulty</label>
+        <label data-i18n="difficulty">Difficulty</label>
         <div class="segmented" id="setting-difficulty">
-          <button data-value="easy">Easy</button>
-          <button data-value="medium">Medium</button>
-          <button data-value="hard">Hard</button>
+          <button data-value="easy" data-i18n="easy">Easy</button>
+          <button data-value="medium" data-i18n="medium">Medium</button>
+          <button data-value="hard" data-i18n="hard">Hard</button>
         </div>
       </div>
       <div class="setting-row">
-        <label>Steering</label>
+        <label data-i18n="steering">Steering</label>
         <div class="segmented" id="setting-steering">
-          <button data-value="buttons">Buttons</button>
-          <button data-value="tilt">Tilt</button>
+          <button data-value="buttons" data-i18n="buttons">Buttons</button>
+          <button data-value="tilt" data-i18n="tilt">Tilt</button>
         </div>
       </div>
       <div class="setting-row">
-        <label>Camera</label>
+        <label data-i18n="camera">Camera</label>
         <div class="segmented" id="setting-camera">
-          <button data-value="chase">Chase</button>
-          <button data-value="hood">Hood</button>
+          <button data-value="chase" data-i18n="chase">Chase</button>
+          <button data-value="hood" data-i18n="hood">Hood</button>
         </div>
       </div>
       <div class="setting-row">
-        <label>Vibration</label>
+        <label data-i18n="vibration">Vibration</label>
         <div class="segmented" id="setting-vibration">
-          <button data-value="on">On</button>
-          <button data-value="off">Off</button>
+          <button data-value="on" data-i18n="on">On</button>
+          <button data-value="off" data-i18n="off">Off</button>
         </div>
       </div>
       <div class="setting-row">
-        <label>Music volume</label>
+        <label data-i18n="language">Language</label>
+        <div class="segmented" id="setting-language">
+          <button data-value="en">English</button>
+          <button data-value="bn">বাংলা</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label data-i18n="musicVolume">Music volume</label>
         <input type="range" id="setting-music" min="0" max="100" value="50" />
       </div>
       <div class="setting-row">
-        <label>Effects volume</label>
+        <label data-i18n="effectsVolume">Effects volume</label>
         <input type="range" id="setting-sfx" min="0" max="100" value="80" />
       </div>
-      <button id="btn-check-update" class="btn btn-primary btn-wide">⬇ CHECK FOR UPDATE</button>
-      <button id="btn-reset-progress" class="btn btn-danger btn-wide">🗑 RESET PROGRESS</button>
+      <button id="btn-check-update" class="btn btn-primary btn-wide" data-i18n="checkUpdate">⬇ CHECK FOR UPDATE</button>
+      <button id="btn-reset-progress" class="btn btn-danger btn-wide" data-i18n="resetProgress">🗑 RESET PROGRESS</button>
     </div>
   </section>
 
@@ -225,6 +232,7 @@
     <div class="hud-top-right">
       <canvas id="minimap" width="150" height="150"></canvas>
       <div class="hud-buttons">
+        <button id="btn-horn" class="hud-icon-btn" title="Horn">📯</button>
         <button id="btn-camera" class="hud-icon-btn" title="Camera">📷</button>
         <button id="btn-pause" class="hud-icon-btn" title="Pause">⏸</button>
       </div>
@@ -250,7 +258,7 @@
       </div>
     </div>
     <div id="countdown" class="hidden">3</div>
-    <div id="wrong-way" class="hidden">⚠ WRONG WAY!</div>
+    <div id="wrong-way" class="hidden" data-i18n="wrongWay">⚠ WRONG WAY!</div>
     <div id="lap-banner" class="hidden"></div>
     <div id="coin-fly-layer"></div>
   </section>
@@ -263,19 +271,19 @@
     </div>
     <div class="touch-right">
       <button id="touch-nitro" class="touch-btn touch-nitro">🔥</button>
-      <button id="touch-brake" class="touch-btn touch-brake">BRAKE</button>
-      <button id="touch-gas" class="touch-btn touch-gas">GAS</button>
+      <button id="touch-brake" class="touch-btn touch-brake" data-i18n="brake">BRAKE</button>
+      <button id="touch-gas" class="touch-btn touch-gas" data-i18n="gas">GAS</button>
     </div>
   </section>
 
   <!-- ============ PAUSE ============ -->
   <section id="screen-pause" class="screen screen-dim hidden">
     <div class="panel glass panel-center">
-      <h2>⏸ PAUSED</h2>
-      <button id="pause-resume" class="btn btn-primary btn-wide">▶ RESUME</button>
-      <button id="pause-restart" class="btn btn-wide">↻ RESTART</button>
-      <button id="pause-finish" class="btn btn-wide hidden">🏁 FINISH</button>
-      <button id="pause-menu" class="btn btn-wide">⌂ MAIN MENU</button>
+      <h2 data-i18n="paused">⏸ PAUSED</h2>
+      <button id="pause-resume" data-i18n="resume" class="btn btn-primary btn-wide">▶ RESUME</button>
+      <button id="pause-restart" data-i18n="restart" class="btn btn-wide">↻ RESTART</button>
+      <button id="pause-finish" data-i18n="finish" class="btn btn-wide hidden">🏁 FINISH</button>
+      <button id="pause-menu" data-i18n="mainMenu" class="btn btn-wide">⌂ MAIN MENU</button>
     </div>
   </section>
 
@@ -290,11 +298,11 @@
       </div>
       <div class="finish-right">
         <div class="finish-stats">
-          <div><span>Total time</span><strong id="finish-time">0:00.000</strong></div>
-          <div><span>Best lap</span><strong id="finish-best">--:--.---</strong></div>
-          <div><span>Position bonus</span><strong id="finish-coins-pos">🪙 0</strong></div>
-          <div><span>Coins collected</span><strong id="finish-coins-col">🪙 0</strong></div>
-          <div class="finish-total"><span>Total earned</span><strong id="finish-coins-total">🪙 0</strong></div>
+          <div><span data-i18n="totalTime">Total time</span><strong id="finish-time">0:00.000</strong></div>
+          <div><span data-i18n="bestLap">Best lap</span><strong id="finish-best">--:--.---</strong></div>
+          <div><span data-i18n="positionBonus">Position bonus</span><strong id="finish-coins-pos">🪙 0</strong></div>
+          <div><span data-i18n="coinsCollected">Coins collected</span><strong id="finish-coins-col">🪙 0</strong></div>
+          <div class="finish-total"><span data-i18n="totalEarned">Total earned</span><strong id="finish-coins-total">🪙 0</strong></div>
         </div>
         <div class="finish-xp">
           <span id="finish-xp-label">+0 XP</span>
@@ -302,10 +310,10 @@
         </div>
         <ol class="standings" id="finish-standings"></ol>
         <div class="finish-buttons">
-          <button id="finish-next" class="btn btn-primary">NEXT ▶</button>
-          <button id="finish-restart" class="btn">↻ RETRY</button>
-          <button id="finish-garage" class="btn">🏎 GARAGE</button>
-          <button id="finish-menu" class="btn">⌂ MENU</button>
+          <button id="finish-next" data-i18n="next" class="btn btn-primary">NEXT ▶</button>
+          <button id="finish-restart" data-i18n="retry" class="btn">↻ RETRY</button>
+          <button id="finish-garage" data-i18n="garage" class="btn">🏎 GARAGE</button>
+          <button id="finish-menu" data-i18n="menu" class="btn">⌂ MENU</button>
         </div>
       </div>
     </div>
@@ -323,7 +331,7 @@
     </div>
   </section>
   <div id="toast" class="hidden"></div>
-  <div id="rotate-hint" class="hidden">📱 Rotate your phone to landscape for the best view</div>
+  <div id="rotate-hint" class="hidden" data-i18n="rotateHint">📱 Rotate your phone to landscape for the best view</div>
 
   <script type="module" src="/src/main.js"></script>
 </body>

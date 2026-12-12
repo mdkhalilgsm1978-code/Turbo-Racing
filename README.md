@@ -1,4 +1,4 @@
-# 🏎️ Turbo Racing
+# 🌴 Golden Village Racing
 
 A complete 3D car racing game for Android, built with **Three.js** (3D rendering),
 **cannon-es** (physics), **GSAP** (UI animations), **Vite** (bundling) and
@@ -6,6 +6,24 @@ A complete 3D car racing game for Android, built with **Three.js** (3D rendering
 publishes it to GitHub Releases automatically. The game works fully offline,
 with no login and no paid assets — every 3D model is generated from code and
 the fonts are bundled in the repo.
+
+## What's new in v3.0.0 — Golden Village Classic Racing
+
+- Complete theme change: warm Bengal countryside instead of neon —
+  coconut palms, banana/mango trees, bamboo groves, thatched huts,
+  rice paddies, a flowing river with boats and wooden bridges
+- 3 worlds renamed: **Shonar Gram**, **Nodir Char**, **Sheet er Gram**;
+  time-of-day moods per level (sunrise / noon / golden hour / lantern
+  night) plus rain, dust wind and snow
+- 6 vintage cars (1920s tourer → old pickup) with round chrome
+  headlights, whitewall tires, spoked wheels, leather interior,
+  license plate with your profile name, and a "poo-poo" horn
+- Wooden signboard UI, aged-paper panels, brass badges, vintage
+  fonts (Rye + Roboto Slab) and an **English / বাংলা** language switch
+- Player profile (name + avatar), finishing a race unlocks the next
+  level, balanced tilt steering, hardened in-app update check
+- Village audio: birds, river, wind, flute + dotara + tabla music,
+  wooden button thuds — all procedural, still fully offline
 
 ## Features (v2.0.0)
 
