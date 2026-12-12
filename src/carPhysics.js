@@ -144,12 +144,13 @@ export class CarController {
     const brake = input.brake || 0;
 
     // ---- Nitro ----
+    const nitroCap = p.nitroCapacity ?? NITRO.capacity;
     this.nitroActive = false;
     if (input.nitro && this.nitroAmount > 0 && throttle > 0 && forwardSpeed > 2) {
       this.nitroActive = true;
       this.nitroAmount = Math.max(0, this.nitroAmount - NITRO.drainPerSecond * dt);
     } else {
-      this.nitroAmount = Math.min(NITRO.capacity, this.nitroAmount + NITRO.refillPerSecond * dt);
+      this.nitroAmount = Math.min(nitroCap, this.nitroAmount + NITRO.refillPerSecond * dt);
     }
 
     // ---- Engine / brake / reverse ----
@@ -200,7 +201,7 @@ export class CarController {
     this.drifting = this.driftAmount > 0.12;
     if (this.drifting) {
       // Drifting refills nitro a little faster — rewards skill.
-      this.nitroAmount = Math.min(NITRO.capacity, this.nitroAmount + 6 * dt);
+      this.nitroAmount = Math.min(p.nitroCapacity ?? NITRO.capacity, this.nitroAmount + 6 * dt);
     }
 
     // ---- Drag + rolling resistance ----

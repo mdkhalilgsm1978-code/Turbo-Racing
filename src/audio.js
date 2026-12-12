@@ -164,10 +164,83 @@ class AudioEngine {
     this.beep(880, 0.06, 'triangle', 0.1);
   }
 
-  coin() {
+  // Coin ding — pitch climbs with the combo tier.
+  coin(comboTier = 0) {
     if (!this.ctx) return;
-    this.beep(1318, 0.09, 'triangle', 0.14);
-    setTimeout(() => this.beep(1760, 0.14, 'triangle', 0.14), 70);
+    const base = 1180 + comboTier * 220;
+    this.beep(base, 0.08, 'triangle', 0.13);
+    setTimeout(() => this.beep(base * 1.335, 0.13, 'triangle', 0.13), 60);
+  }
+
+  gem() {
+    if (!this.ctx) return;
+    [1568, 2093, 2637].forEach((f, i) =>
+      setTimeout(() => this.beep(f, 0.16, 'sine', 0.14), i * 70));
+  }
+
+  // Star award chime; index 0,1,2 rises in pitch.
+  star(index = 0) {
+    if (!this.ctx) return;
+    const base = 880 * Math.pow(1.26, index);
+    this.beep(base, 0.22, 'triangle', 0.18);
+    setTimeout(() => this.beep(base * 1.5, 0.3, 'triangle', 0.16), 110);
+  }
+
+  whoosh() {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const dur = 0.32;
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 1.6;
+    const t = ctx.currentTime;
+    filter.frequency.setValueAtTime(420, t);
+    filter.frequency.exponentialRampToValueAtTime(2600, t + dur * 0.7);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.16, t + dur * 0.45);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.sfxGain);
+    src.start();
+  }
+
+  levelUp() {
+    if (!this.ctx) return;
+    [523, 659, 784, 1047].forEach((f, i) =>
+      setTimeout(() => this.beep(f, 0.24, 'triangle', 0.17), i * 115));
+  }
+
+  purchase() {
+    if (!this.ctx) return;
+    this.beep(988, 0.1, 'triangle', 0.15);
+    setTimeout(() => this.beep(1319, 0.18, 'triangle', 0.15), 85);
+  }
+
+  error() {
+    this.beep(196, 0.2, 'square', 0.12);
+  }
+
+  spinTick() {
+    this.beep(1500, 0.03, 'square', 0.05);
+  }
+
+  spinWin() {
+    if (!this.ctx) return;
+    [784, 988, 1175, 1568].forEach((f, i) =>
+      setTimeout(() => this.beep(f, 0.2, 'triangle', 0.16), i * 95));
+  }
+
+  achievement() {
+    if (!this.ctx) return;
+    [659, 880, 1109].forEach((f, i) =>
+      setTimeout(() => this.beep(f, 0.2, 'sine', 0.16), i * 100));
   }
 
   collision(strength = 0.5) {
@@ -217,30 +290,38 @@ class AudioEngine {
   }
 
   // ---------- Procedural background music ----------
-  // A driving bass line + arpeggio in A minor, generated live.
-  startMusic() {
-    if (!this.ctx || this.musicTimer) return;
-    const bassLine = [55, 55, 65.41, 55, 49, 49, 58.27, 73.42]; // A1 pattern
-    const arpNotes = [220, 261.63, 329.63, 440, 329.63, 261.63, 392, 329.63];
-    const stepMs = 214; // ~140 BPM eighth notes
+  // Driving bass + arpeggio, generated live. Theme shifts the
+  // root note and tempo per world: menu / city / desert / snow.
+  startMusic(theme = 'menu') {
+    if (!this.ctx) return;
+    if (this.musicTimer && this.musicTheme === theme) return;
+    this.stopMusic();
+    this.musicTheme = theme;
+    const themes = {
+      menu:   { root: 55.0,  stepMs: 230 },  // A1, relaxed
+      city:   { root: 55.0,  stepMs: 200 },  // A1, driving
+      desert: { root: 49.0,  stepMs: 214 },  // G1, groovy
+      snow:   { root: 65.41, stepMs: 238 }   // C2, calm
+    };
+    const cfg = themes[theme] || themes.menu;
+    const r = cfg.root;
+    const bassLine = [1, 1, 1.189, 1, 0.891, 0.891, 1.059, 1.335].map(m => r * m);
+    const arpNotes = [4, 4.756, 5.993, 8, 5.993, 4.756, 7.127, 5.993].map(m => r * m);
     this.musicStep = 0;
     const tick = () => {
       if (!this.ctx) return;
       const step = this.musicStep % 16;
       const bar = Math.floor(this.musicStep / 16) % 4;
-      // Bass on every step, root shifts per bar.
-      const roots = [1, 1, 0.891, 1.122]; // A, A, G, B-ish movement
+      const roots = [1, 1, 0.891, 1.122];
       this.playNote(bassLine[step % 8] * roots[bar], 0.2, 'triangle', 0.5, this.musicGain);
-      // Arpeggio on off-beats.
       if (step % 2 === 0) {
         this.playNote(arpNotes[(step / 2) % 8] * roots[bar], 0.16, 'square', 0.1, this.musicGain);
       }
-      // Hat-like tick.
       if (step % 2 === 1) this.playHat();
       this.musicStep++;
     };
     tick();
-    this.musicTimer = setInterval(tick, stepMs);
+    this.musicTimer = setInterval(tick, cfg.stepMs);
   }
 
   playNote(freq, duration, type, volume, destination) {

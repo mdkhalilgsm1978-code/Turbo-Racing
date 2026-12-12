@@ -1,5 +1,5 @@
 // ============================================================
-// Turbo Racing — entry point.
+// Turbo Racing v2 — entry point.
 // Wires the game, input and UI together, applies saved
 // settings, runs the render loop and checks for updates.
 // ============================================================
@@ -19,12 +19,13 @@ const ui = new UI(game, input);
 // Apply saved settings.
 const settings = getSave().settings;
 game.setQuality(settings.graphics);
+game.vibrationEnabled = settings.vibration !== false;
 audio.setMusicVolume(settings.musicVolume);
 audio.setSfxVolume(settings.sfxVolume);
 input.setSteeringMode(settings.steering);
 
-// Start on the main menu with the showcase scene.
-ui.showMainMenu();
+// Splash screen, then the main menu with the garage showcase.
+ui.splash();
 
 // First user interaction unlocks audio (browser policy) and
 // starts the menu music.
@@ -78,9 +79,10 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) requestWakeLock();
 });
 
-// In-app update check (GitHub Releases). Never blocks the game.
+// In-app update check (GitHub Releases). Never blocks the game;
+// the popup queues behind the splash if needed.
 checkForUpdate().then((info) => {
-  if (info && game.mode === 'menu') ui.showUpdate(info);
+  if (info) setTimeout(() => ui.showUpdate(info), 2600);
 });
 
 // Main loop with a clamped delta for stable physics.

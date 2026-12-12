@@ -31,6 +31,7 @@ export class AIController {
     this.nitroCooldown = 6 + Math.random() * 10;
     this.stuckTimer = 0;
     this.recoveryTimer = 0;
+    this.rejoinTimer = 0;
   }
 
   // car: { controller, progress } ; others: array of same for avoidance.
@@ -56,6 +57,13 @@ export class AIController {
     // --- Avoid / overtake cars ahead ---
     let targetLane = this.baseLane;
     let liftThrottle = 1;
+    // Wall avoidance: if we're scraping the barrier, aim back
+    // toward the middle of the road and ease off.
+    const lateral = car.progress.lateral;
+    if (Math.abs(lateral) > this.track.halfWidth - 2.6) {
+      targetLane = -Math.sign(lateral) * this.track.halfWidth * 0.25;
+      liftThrottle = Math.min(liftThrottle, 0.55);
+    }
     for (const other of others) {
       if (other === car) continue;
       const op = other.controller.position;
@@ -101,7 +109,8 @@ export class AIController {
     // --- Throttle / brake from corner curvature ahead ---
     const cornerLook = 16 + speed * 1.15;
     const curvature = this.track.curvatureAhead(u, cornerLook);
-    // Map curvature (radians of direction change) to a target speed.
+    // Map curvature (radians of direction change over the lookahead)
+    // to a target speed — continuous curve, slower for hairpins.
     const skillPace = difficulty.aiSpeed * (0.9 + this.skill * 0.16);
     // Subtle rubber-banding keeps the pack near the player.
     let rubber = 1;
@@ -109,12 +118,7 @@ export class AIController {
     else if (playerGap < -130) rubber = 1.05;  // AI far behind: push
     const topPace = ctrl.def.physics.topSpeed * skillPace * rubber;
 
-    let cornerSpeed;
-    if (curvature < 0.12) cornerSpeed = topPace;
-    else if (curvature < 0.3) cornerSpeed = topPace * 0.9;
-    else if (curvature < 0.55) cornerSpeed = topPace * 0.74;
-    else if (curvature < 0.85) cornerSpeed = topPace * 0.6;
-    else cornerSpeed = topPace * 0.47;
+    let cornerSpeed = topPace * THREE.MathUtils.clamp(1.15 - curvature * 0.85, 0.34, 1);
     if (makingMistake) cornerSpeed *= 0.82;
 
     let throttle = 0;
@@ -134,21 +138,35 @@ export class AIController {
       brake = 0.7;
     }
 
-    // --- Stuck recovery: reverse and turn back toward the line ---
+    // --- Stuck recovery: reverse away from the wall, rotating
+    // the nose back toward the track direction, then rejoin
+    // gently down the middle of the road. ---
     if (this.recoveryTimer > 0) {
       this.recoveryTimer -= dt;
+      const tangent = car.progress.sample.tangent;
+      const tangentHeading = Math.atan2(tangent.x, tangent.z);
+      const diff = wrapAngle(tangentHeading - ctrl.heading);
+      if (this.recoveryTimer <= 0) this.rejoinTimer = 2.2;
       return {
-        steer: angleDiff > 0 ? 1 : -1, // reversed steering while backing up
+        // Steering flips while reversing; aim the nose at the
+        // tangent and back away from the barrier side.
+        steer: diff > 0.15 ? 1 : diff < -0.15 ? -1 : (lateral > 0 ? -0.6 : 0.6),
         throttle: 0,
         brake: 1, // brake input at standstill = reverse
         nitro: false
       };
     }
-    if (speed < 1.6 && throttle > 0) {
+    if (this.rejoinTimer > 0) {
+      this.rejoinTimer -= dt;
+      this.lane += (0 - this.lane) * Math.min(1, dt * 3);
+      throttle = Math.min(throttle, 0.65);
+      brake = 0;
+    }
+    if (speed < 2.2 && throttle > 0 && !makingMistake) {
       this.stuckTimer += dt;
-      if (this.stuckTimer > 1.1) {
+      if (this.stuckTimer > 0.9) {
         this.stuckTimer = 0;
-        this.recoveryTimer = 1.15;
+        this.recoveryTimer = 1.5;
       }
     } else {
       this.stuckTimer = 0;
