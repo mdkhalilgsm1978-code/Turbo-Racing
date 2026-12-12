@@ -1,37 +1,52 @@
 # 🏎️ Turbo Racing
 
 A complete 3D car racing game for Android, built with **Three.js** (3D rendering),
-**cannon-es** (physics), **Vite** (bundling) and **Capacitor** (Android wrapper).
-GitHub Actions builds a signed release APK and publishes it to GitHub Releases
-automatically. The game works fully offline, with no login and no paid assets —
-every 3D model is generated from code.
+**cannon-es** (physics), **GSAP** (UI animations), **Vite** (bundling) and
+**Capacitor** (Android wrapper). GitHub Actions builds a signed release APK and
+publishes it to GitHub Releases automatically. The game works fully offline,
+with no login and no paid assets — every 3D model is generated from code and
+the fonts are bundled in the repo.
 
-## Features
+## Features (v2.0.0)
 
-- **Main menu**: Play, Time Trial, Select Car, Select Track, Settings, Quit
-- **3 cars** (Falcon GT, Viper R, Titan X) with different speed / acceleration /
-  handling, each with **3 colours**
-- **3 tracks**: City Circuit, Desert Dash, Snow Peak — closed loops with curbs,
-  barriers, scenery and a start/finish gantry
-- **Race mode**: 3 laps vs **5 AI opponents** that follow the racing line, avoid
-  walls and each other, and vary in skill (Easy / Medium / Hard)
-- **Time Trial mode** with best-lap saving
-- Arcade physics: acceleration, braking, **drifting**, **nitro boost** (bar
-  refills slowly, faster while drifting), collisions with cars and walls
-- HUD: speedometer, lap, position (e.g. 2/6), lap timer, best lap, **minimap**,
-  nitro bar
-- Countdown 3-2-1-GO, finish screen with position, times, coins earned,
-  Restart / Next Track / Menu
-- **Coins**: earn by finishing races, spend to unlock cars and tracks
-- Progress (coins, unlocks, best times, settings) saved in `localStorage`
-- Pause menu, wrong-way warning, final-lap banner
+- **30 levels across 3 worlds** — Neon City 🌆, Desert Dunes 🏜️ and Snowy
+  Mountain 🏔️ — each with **4 track layouts** (12 total, 24 with reverse
+  direction), night races, and rain / sandstorm / snow weather
+- **Star goals** on every level (finish position, coin collection %, target
+  time); earn at least 1 star to unlock the next level
+- **Boss races** on levels 10, 20 and 30 against one very fast named rival
+  (VEX, SAHARA, FROST)
+- **6 unlockable cars** (Spark Hatch → Aurora One), each with its own body style
+- **Upgrades**: 5 stats (top speed, acceleration, handling, nitro, brakes) ×
+  10 levels per car, with animated stat bars and before → after numbers
+- **Customization**: special paints (metallic gold, chrome, carbon…), rims,
+  neon underglow and spoilers — buy once, use on every car, live garage preview
+  with drag-to-rotate turntable
+- **Coin collecting on track**: spinning golden coins in lines and arcs, rare
+  blue gems (worth 10) hidden on risky lines, combo multiplier up to x5,
+  coins fly into the HUD counter
+- **Player XP and Player Level 1–50** with coin/gem level-up rewards
+- **18 achievements** with claimable coin/gem rewards and progress bars
+- **Daily free spin wheel** in the shop
+- **Race mode** vs 5 AI opponents (Easy / Medium / Hard) that follow the
+  racing line, avoid walls and each other; **Time Trial** with best-lap saving
+- Arcade physics: acceleration, braking, **drifting**, **nitro boost** (refills
+  slowly, faster while drifting), collisions with cars and walls
+- **Neon glassmorphism UI** animated with GSAP: splash screen, winding level
+  map, garage, shop, pre-race preview, circular speedometer HUD with curved
+  nitro bar, minimap, speed-lines effect, sequential star celebration
+- Countdown 3-2-1-GO, pause menu, wrong-way warning, final-lap banner,
+  haptic vibration on pickups and impacts
+- Progress (coins, gems, cars, upgrades, stars, best times, settings) saved in
+  `localStorage`, with a reset-progress option; v1 saves migrate automatically
 - **Controls**: large touch buttons (steer, gas, brake, nitro) or tilt steering;
   keyboard for browser testing (arrows/WASD, Space = brake, Shift = nitro,
   C = camera, P/Esc = pause); landscape locked
-- Chase camera + hood camera, shadows, fog, tire smoke and nitro flame particles
+- Chase camera + hood camera with speed-sensitive FOV, shadows, fog, tire
+  smoke, nitro flames and weather particles
 - Graphics quality Low / Medium / High (Low runs smoothly on budget phones)
 - Sounds generated with the Web Audio API: engine pitch by speed, tire screech,
-  collisions, countdown beeps, background music, with volume sliders
+  collisions, coin/combo chimes, per-world music themes, volume sliders
 - **In-app update check**: on launch the game asks the GitHub Releases API for
   the newest version and offers a download if one is available
 
@@ -46,18 +61,20 @@ Turbo-Racing/
 ├── package.json
 ├── src/
 │   ├── main.js                     # entry point, render loop
-│   ├── config.js                   # cars, tracks, difficulty, tuning
-│   ├── game.js                     # scene, cameras, race logic, particles
-│   ├── trackBuilder.js             # spline -> road, curbs, barriers, scenery
-│   ├── carModel.js                 # cars built from primitives
+│   ├── config.js                   # cars, worlds, levels, economy, tuning
+│   ├── game.js                     # scene, showcase, races, particles
+│   ├── trackBuilder.js             # spline -> road, scenery, coin placement
+│   ├── carModel.js                 # 6 car bodies + customization from primitives
 │   ├── carPhysics.js               # cannon-es arcade car controller
+│   ├── coins.js                    # coin/gem field, combos, sparkles
 │   ├── ai.js                       # AI opponents
 │   ├── input.js                    # keyboard / touch / tilt
 │   ├── audio.js                    # Web Audio sound engine
-│   ├── ui.js                       # menus, HUD, pause/finish, update popup
-│   ├── save.js                     # localStorage save data
+│   ├── ui.js                       # GSAP screens, HUD, popups
+│   ├── save.js                     # localStorage save data (+ v1 migration)
 │   ├── updateCheck.js              # GitHub Releases update check
-│   └── style.css
+│   ├── style.css                   # neon UI styles
+│   └── assets/fonts/               # Orbitron + Russo One (bundled, offline)
 └── android/                        # Capacitor Android project (Gradle)
 ```
 
@@ -97,7 +114,7 @@ New repository secret** and add:
 
 | Secret | Value |
 | --- | --- |
-| `KEYSTORE_HEX` | Hex of the keystore file (command below) |
+| `KEYSTORE_HEX` | Hex encoding of the keystore file (command below) |
 | `KEYSTORE_PASSWORD` | The keystore password you set |
 | `KEY_ALIAS` | The alias (e.g. `upload`) |
 | `KEY_PASSWORD` | The key password (often the same as the keystore password) |
@@ -106,41 +123,44 @@ Create the hex value:
 
 ```bash
 # macOS / Linux
-xxd -p -c 100000 release.keystore > keystore-hex.txt
+xxd -p -c 0 release.keystore > keystore-hex.txt
 
 # Windows PowerShell
-[Convert]::ToHexString([IO.File]::ReadAllBytes("release.keystore")).ToLower() | Set-Content keystore-hex.txt
+[BitConverter]::ToString([IO.File]::ReadAllBytes("release.keystore")).Replace("-","").ToLower() | Set-Content keystore-hex.txt
 ```
 
-Copy the whole contents of `keystore-hex.txt` into the `KEYSTORE_HEX`
-secret (one long line, no spaces or line breaks).
+Copy the whole contents of `keystore-hex.txt` into the `KEYSTORE_HEX` secret
+(one long line, no spaces or line breaks). Hex is used instead of base64
+because it survives copy-paste through the GitHub web UI more reliably; the
+workflow decodes it with `xxd -r -p` and prints the decoded size and SHA-256
+so you can verify it arrived intact.
 
 ### 3. Trigger a release build
 
 Either push a version tag:
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v2.0.0
+git push origin v2.0.0
 ```
 
 …or, using only the GitHub website: open the **Actions** tab →
 **Build & Release Android APK** → **Run workflow**, type the version
-(e.g. `1.0.0`) and run it. You can also create the tag from
+(e.g. `2.0.0`) and run it. You can also create the tag from
 **Releases → Draft a new release → Choose a tag → Create new tag**.
 
 The workflow installs Node and Java 17, runs `npm ci`, `npm run build` and
 `npx cap sync android`, decodes the keystore, builds the signed release APK
 with Gradle, and creates a GitHub Release with the APK attached.
 `versionName` comes from the tag and `versionCode` is derived from it
-(1.0.0 → 10000, 1.0.1 → 10001, 1.2.0 → 10200), so it always increases.
+(1.0.0 → 10000, 1.0.1 → 10001, 2.0.0 → 20000), so it always increases.
 
 ### 4. Install on your phone
 
 Open the repo's **Releases** page on your phone, download
-`TurboRacing-v1.0.0.apk`, and tap it to install. Android may ask you to allow
-installing from your browser the first time — that is normal for APKs outside
-the Play Store.
+`TurboRacing-v2.0.0.apk`, and tap it to install. It installs over v1.0.0 and
+keeps your saved progress. Android may ask you to allow installing from your
+browser the first time — that is normal for APKs outside the Play Store.
 
 > **Note on the in-app update check:** it reads the GitHub Releases API without
 > a login, so the repository must be **public** for the update popup to work.
@@ -150,9 +170,9 @@ the Play Store.
 
 - **`Secret KEYSTORE_HEX is missing`** — add the 4 secrets (step 2). Secret
   names are case-sensitive.
-- **Keystore decode errors** — the hex secret
-  probably contains line breaks or spaces. Regenerate it as one line
-  (`xxd -p -c 100000`) and paste it again.
+- **Keystore decode errors / wrong SHA-256 in the log** — the hex secret
+  probably contains line breaks or spaces. Regenerate it as one line and paste
+  it again.
 - **`Keystore was tampered with, or password was incorrect`** —
   `KEYSTORE_PASSWORD` does not match the keystore. **`Failed to read key ...
   from store`** — `KEY_ALIAS` or `KEY_PASSWORD` is wrong.

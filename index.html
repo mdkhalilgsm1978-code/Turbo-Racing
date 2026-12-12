@@ -3,75 +3,164 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b1020" />
+  <meta name="theme-color" content="#070b1a" />
   <title>Turbo Racing</title>
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
   <!-- 3D canvas mount -->
   <div id="game-container"></div>
+  <div id="speed-lines" class="hidden"></div>
+
+  <!-- ============ SPLASH ============ -->
+  <section id="splash">
+    <div class="splash-logo">
+      <div class="logo-turbo">TURBO</div>
+      <div class="logo-racing">RACING</div>
+      <div class="logo-sweep"></div>
+    </div>
+    <div class="splash-road"><div id="splash-bar"></div><div class="splash-car">🏎️</div></div>
+    <div class="splash-tip" id="splash-tip">Loading…</div>
+  </section>
+
+  <!-- ============ TOP BAR (menu screens) ============ -->
+  <header id="topbar" class="hidden">
+    <div class="player-chip">
+      <div class="avatar-ring">
+        <svg viewBox="0 0 44 44"><circle class="ring-bg" cx="22" cy="22" r="19"/><circle id="xp-ring" class="ring-fg" cx="22" cy="22" r="19"/></svg>
+        <div class="avatar-face">🏁</div>
+        <div class="player-level" id="player-level">1</div>
+      </div>
+      <div class="player-meta">
+        <div class="player-name">PLAYER</div>
+        <div class="xp-bar"><div id="xp-fill"></div></div>
+      </div>
+    </div>
+    <div class="currency-chip" id="coin-chip">🪙 <span id="top-coins">0</span></div>
+    <div class="currency-chip gem-chip" id="gem-chip">💎 <span id="top-gems">0</span></div>
+    <button class="icon-chip" id="btn-achievements" title="Achievements">🏆<span class="badge hidden" id="ach-badge">!</span></button>
+    <div class="version-chip">v<span id="menu-version">2.0.0</span></div>
+  </header>
 
   <!-- ============ MAIN MENU ============ -->
-  <section id="screen-menu" class="screen">
-    <div class="menu-topbar">
-      <div class="coin-badge">🪙 <span id="menu-coins">0</span></div>
-      <div class="version-badge">v<span id="menu-version">1.0.0</span></div>
-    </div>
-    <h1 class="game-title">TURBO<span>RACING</span></h1>
-    <nav class="menu-buttons">
-      <button id="btn-play" class="btn btn-primary btn-big">▶&nbsp; PLAY</button>
-      <button id="btn-timetrial" class="btn">⏱&nbsp; TIME TRIAL</button>
-      <button id="btn-car" class="btn">🏎&nbsp; SELECT CAR</button>
-      <button id="btn-track" class="btn">🗺&nbsp; SELECT TRACK</button>
-      <button id="btn-settings" class="btn">⚙&nbsp; SETTINGS</button>
-      <button id="btn-quit" class="btn btn-quiet">✕&nbsp; QUIT</button>
-    </nav>
-    <div class="menu-selection">
-      <span id="menu-selected-car">Falcon GT</span> · <span id="menu-selected-track">City Circuit</span>
+  <section id="screen-menu" class="screen hidden">
+    <div class="menu-left">
+      <h1 class="game-title"><span class="title-turbo">TURBO</span><span class="title-racing">RACING</span></h1>
+      <nav class="menu-buttons">
+        <button id="btn-play" class="btn btn-play">▶&nbsp; PLAY</button>
+        <button id="btn-levels" class="btn">🗺️&nbsp; LEVELS</button>
+        <button id="btn-garage" class="btn">🏎️&nbsp; GARAGE</button>
+        <button id="btn-shop" class="btn">🛒&nbsp; SHOP</button>
+        <button id="btn-settings" class="btn">⚙️&nbsp; SETTINGS</button>
+      </nav>
+      <div class="menu-selection" id="menu-selection"></div>
     </div>
   </section>
 
-  <!-- ============ CAR SELECT ============ -->
-  <section id="screen-car" class="screen hidden">
-    <div class="panel panel-side">
-      <h2>Select Car</h2>
-      <div class="coin-badge">🪙 <span id="car-coins">0</span></div>
-      <div class="selector-row">
-        <button id="car-prev" class="btn btn-arrow">◀</button>
-        <div class="selector-name" id="car-name">Falcon GT</div>
-        <button id="car-next" class="btn btn-arrow">▶</button>
-      </div>
-      <p class="selector-desc" id="car-desc"></p>
-      <div class="stat-row"><span>Speed</span><div class="stat-bar"><div id="stat-speed"></div></div></div>
-      <div class="stat-row"><span>Acceleration</span><div class="stat-bar"><div id="stat-accel"></div></div></div>
-      <div class="stat-row"><span>Handling</span><div class="stat-bar"><div id="stat-handling"></div></div></div>
-      <div class="color-row" id="car-colors"></div>
-      <button id="car-action" class="btn btn-primary btn-wide">SELECT</button>
-      <button id="car-back" class="btn btn-wide">← BACK</button>
+  <!-- ============ LEVEL MAP ============ -->
+  <section id="screen-levels" class="screen hidden">
+    <div class="screen-head">
+      <button class="btn btn-back" data-back="menu">←</button>
+      <h2>LEVELS</h2>
+      <div class="stars-total">⭐ <span id="levels-stars">0</span>/90</div>
+    </div>
+    <div id="level-map-scroll">
+      <div id="level-map"></div>
     </div>
   </section>
 
-  <!-- ============ TRACK SELECT ============ -->
-  <section id="screen-track" class="screen hidden">
-    <div class="panel panel-side">
-      <h2>Select Track</h2>
-      <div class="coin-badge">🪙 <span id="track-coins">0</span></div>
-      <div class="selector-row">
-        <button id="track-prev" class="btn btn-arrow">◀</button>
-        <div class="selector-name" id="track-name">City Circuit</div>
-        <button id="track-next" class="btn btn-arrow">▶</button>
+  <!-- ============ GARAGE ============ -->
+  <section id="screen-garage" class="screen hidden">
+    <div class="screen-head">
+      <button class="btn btn-back" data-back="menu">←</button>
+      <h2>GARAGE</h2>
+      <div class="garage-car-nav">
+        <button id="garage-prev" class="btn btn-arrow">◀</button>
+        <div class="garage-car-title">
+          <div id="garage-car-name">Spark Hatch</div>
+          <div id="garage-car-sub"></div>
+        </div>
+        <button id="garage-next" class="btn btn-arrow">▶</button>
       </div>
-      <p class="selector-desc" id="track-desc"></p>
-      <p class="best-lap-line">Best lap: <strong id="track-best">--:--.---</strong></p>
-      <button id="track-action" class="btn btn-primary btn-wide">SELECT</button>
-      <button id="track-back" class="btn btn-wide">← BACK</button>
+    </div>
+    <div id="garage-drag-hint">⟲ drag to rotate</div>
+    <aside class="garage-panel glass">
+      <div class="garage-tabs">
+        <button class="garage-tab active" data-tab="upgrade">UPGRADE</button>
+        <button class="garage-tab" data-tab="paint">PAINT</button>
+        <button class="garage-tab" data-tab="parts">PARTS</button>
+      </div>
+      <div id="garage-tab-upgrade" class="garage-tab-body"></div>
+      <div id="garage-tab-paint" class="garage-tab-body hidden"></div>
+      <div id="garage-tab-parts" class="garage-tab-body hidden"></div>
+      <button id="garage-action" class="btn btn-primary btn-wide">SELECT</button>
+    </aside>
+  </section>
+
+  <!-- ============ SHOP / ACHIEVEMENTS ============ -->
+  <section id="screen-shop" class="screen hidden">
+    <div class="screen-head">
+      <button class="btn btn-back" data-back="menu">←</button>
+      <h2>SHOP</h2>
+    </div>
+    <div class="shop-layout">
+      <div class="shop-wheel glass">
+        <h3>🎡 DAILY FREE SPIN</h3>
+        <div class="wheel-wrap">
+          <div class="wheel-pointer">▼</div>
+          <canvas id="spin-wheel" width="300" height="300"></canvas>
+          <div class="wheel-hub">🪙</div>
+        </div>
+        <button id="btn-spin" class="btn btn-primary btn-wide">SPIN FREE</button>
+        <div class="spin-note" id="spin-note">One free spin every day!</div>
+      </div>
+      <div class="shop-achievements glass">
+        <h3>🏆 ACHIEVEMENTS</h3>
+        <div id="achievement-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PRE-RACE ============ -->
+  <section id="screen-prerace" class="screen hidden">
+    <div class="screen-head">
+      <button class="btn btn-back" data-back="levels">←</button>
+      <h2 id="prerace-title">LEVEL 1</h2>
+    </div>
+    <div class="prerace-layout">
+      <div class="prerace-track glass">
+        <canvas id="prerace-canvas" width="340" height="300"></canvas>
+        <div id="prerace-track-name"></div>
+        <div id="prerace-track-meta"></div>
+      </div>
+      <div class="prerace-info glass">
+        <div class="prerace-mode segmented" id="prerace-mode">
+          <button data-value="race" class="active">🏁 RACE</button>
+          <button data-value="timetrial">⏱ TIME TRIAL</button>
+        </div>
+        <div id="prerace-goals"></div>
+        <div class="prerace-row">
+          <span>AI Difficulty</span>
+          <div class="segmented" id="prerace-difficulty">
+            <button data-value="easy">Easy</button>
+            <button data-value="medium">Medium</button>
+            <button data-value="hard">Hard</button>
+          </div>
+        </div>
+        <div class="prerace-row"><span>Your car</span><strong id="prerace-car"></strong></div>
+        <div class="prerace-row"><span>Best lap</span><strong id="prerace-best">--:--.---</strong></div>
+        <button id="btn-start-race" class="btn btn-start">START ▶</button>
+      </div>
     </div>
   </section>
 
   <!-- ============ SETTINGS ============ -->
   <section id="screen-settings" class="screen hidden">
-    <div class="panel panel-center">
-      <h2>Settings</h2>
+    <div class="screen-head">
+      <button class="btn btn-back" data-back="menu">←</button>
+      <h2>SETTINGS</h2>
+    </div>
+    <div class="panel glass settings-panel">
       <div class="setting-row">
         <label>Graphics</label>
         <div class="segmented" id="setting-graphics">
@@ -96,6 +185,20 @@
         </div>
       </div>
       <div class="setting-row">
+        <label>Camera</label>
+        <div class="segmented" id="setting-camera">
+          <button data-value="chase">Chase</button>
+          <button data-value="hood">Hood</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label>Vibration</label>
+        <div class="segmented" id="setting-vibration">
+          <button data-value="on">On</button>
+          <button data-value="off">Off</button>
+        </div>
+      </div>
+      <div class="setting-row">
         <label>Music volume</label>
         <input type="range" id="setting-music" min="0" max="100" value="50" />
       </div>
@@ -103,18 +206,18 @@
         <label>Effects volume</label>
         <input type="range" id="setting-sfx" min="0" max="100" value="80" />
       </div>
-      <button id="settings-back" class="btn btn-primary btn-wide">← BACK</button>
+      <button id="btn-reset-progress" class="btn btn-danger btn-wide">🗑 RESET PROGRESS</button>
     </div>
   </section>
 
   <!-- ============ HUD ============ -->
   <section id="hud" class="hidden">
     <div class="hud-top-left">
-      <div class="hud-box" id="hud-position">6/6</div>
-      <div class="hud-box" id="hud-lap">LAP 1/3</div>
+      <div class="hud-position"><span id="hud-position">6</span><small id="hud-position-total">/6</small></div>
+      <div class="hud-lap" id="hud-lap">LAP 1/3</div>
     </div>
     <div class="hud-top-center">
-      <div class="hud-box hud-timer" id="hud-time">0:00.000</div>
+      <div class="hud-timer" id="hud-time">0:00.000</div>
       <div class="hud-sub" id="hud-lap-time">Lap 0:00.000</div>
       <div class="hud-sub" id="hud-best">Best --:--.---</div>
     </div>
@@ -125,18 +228,30 @@
         <button id="btn-pause" class="hud-icon-btn" title="Pause">⏸</button>
       </div>
     </div>
-    <div class="hud-bottom-right">
-      <div class="nitro-wrap">
-        <div class="nitro-label">NITRO</div>
-        <div class="nitro-bar"><div id="nitro-fill"></div></div>
+    <div class="hud-coins" id="hud-coins">
+      <span class="hud-coin-icon">🪙</span><span id="hud-coin-count">0</span>
+      <span class="hud-gem-count" id="hud-gem-count"></span>
+      <div id="hud-combo" class="hidden">COMBO <strong id="hud-combo-mult">x2</strong>
+        <div class="combo-bar"><div id="combo-fill"></div></div>
       </div>
+    </div>
+    <div class="hud-bottom-right">
       <div class="speedometer">
-        <span id="hud-speed">0</span><small>km/h</small>
+        <svg viewBox="0 0 200 200">
+          <circle class="speedo-bg" cx="100" cy="100" r="86"/>
+          <circle id="nitro-arc" class="nitro-arc" cx="100" cy="100" r="86"/>
+          <circle id="speedo-arc" class="speedo-arc" cx="100" cy="100" r="72"/>
+          <line id="speedo-needle" x1="100" y1="100" x2="100" y2="42"/>
+          <circle class="speedo-hub" cx="100" cy="100" r="9"/>
+        </svg>
+        <div class="speedo-digital"><span id="hud-speed">0</span><small>km/h</small></div>
+        <div class="nitro-label">NITRO 🔥</div>
       </div>
     </div>
     <div id="countdown" class="hidden">3</div>
     <div id="wrong-way" class="hidden">⚠ WRONG WAY!</div>
     <div id="lap-banner" class="hidden"></div>
+    <div id="coin-fly-layer"></div>
   </section>
 
   <!-- ============ TOUCH CONTROLS ============ -->
@@ -154,8 +269,8 @@
 
   <!-- ============ PAUSE ============ -->
   <section id="screen-pause" class="screen screen-dim hidden">
-    <div class="panel panel-center">
-      <h2>Paused</h2>
+    <div class="panel glass panel-center">
+      <h2>⏸ PAUSED</h2>
       <button id="pause-resume" class="btn btn-primary btn-wide">▶ RESUME</button>
       <button id="pause-restart" class="btn btn-wide">↻ RESTART</button>
       <button id="pause-finish" class="btn btn-wide hidden">🏁 FINISH</button>
@@ -165,32 +280,48 @@
 
   <!-- ============ FINISH ============ -->
   <section id="screen-finish" class="screen screen-dim hidden">
-    <div class="panel panel-center">
-      <h2 id="finish-title">🏆 1st Place!</h2>
-      <div class="finish-stats">
-        <div><span>Total time</span><strong id="finish-time">0:00.000</strong></div>
-        <div><span>Best lap</span><strong id="finish-best">--:--.---</strong></div>
-        <div><span>Coins earned</span><strong id="finish-coins">🪙 0</strong></div>
+    <div class="panel glass finish-panel">
+      <div class="finish-left">
+        <div id="finish-position">1st</div>
+        <div id="finish-title">VICTORY!</div>
+        <div id="finish-stars"><span>★</span><span>★</span><span>★</span></div>
+        <div id="finish-goals"></div>
       </div>
-      <ol class="standings" id="finish-standings"></ol>
-      <button id="finish-next" class="btn btn-primary btn-wide">NEXT TRACK ▶</button>
-      <button id="finish-restart" class="btn btn-wide">↻ RESTART</button>
-      <button id="finish-menu" class="btn btn-wide">⌂ MAIN MENU</button>
+      <div class="finish-right">
+        <div class="finish-stats">
+          <div><span>Total time</span><strong id="finish-time">0:00.000</strong></div>
+          <div><span>Best lap</span><strong id="finish-best">--:--.---</strong></div>
+          <div><span>Position bonus</span><strong id="finish-coins-pos">🪙 0</strong></div>
+          <div><span>Coins collected</span><strong id="finish-coins-col">🪙 0</strong></div>
+          <div class="finish-total"><span>Total earned</span><strong id="finish-coins-total">🪙 0</strong></div>
+        </div>
+        <div class="finish-xp">
+          <span id="finish-xp-label">+0 XP</span>
+          <div class="xp-bar big"><div id="finish-xp-fill"></div></div>
+        </div>
+        <ol class="standings" id="finish-standings"></ol>
+        <div class="finish-buttons">
+          <button id="finish-next" class="btn btn-primary">NEXT ▶</button>
+          <button id="finish-restart" class="btn">↻ RETRY</button>
+          <button id="finish-garage" class="btn">🏎 GARAGE</button>
+          <button id="finish-menu" class="btn">⌂ MENU</button>
+        </div>
+      </div>
     </div>
   </section>
 
-  <!-- ============ UPDATE POPUP ============ -->
-  <section id="screen-update" class="screen screen-dim hidden">
-    <div class="panel panel-center">
-      <h2>🎉 Update Available</h2>
-      <p class="update-version">Version <strong id="update-version"></strong> is ready.</p>
-      <div class="update-notes" id="update-notes"></div>
-      <button id="update-download" class="btn btn-primary btn-wide">⬇ DOWNLOAD UPDATE</button>
-      <button id="update-later" class="btn btn-wide">LATER</button>
+  <!-- ============ POPUPS ============ -->
+  <section id="popup-layer" class="hidden">
+    <div class="popup-card glass" id="popup-card">
+      <h2 id="popup-title"></h2>
+      <div id="popup-body"></div>
+      <div class="popup-buttons">
+        <button id="popup-primary" class="btn btn-primary"></button>
+        <button id="popup-secondary" class="btn hidden"></button>
+      </div>
     </div>
   </section>
-
-  <!-- Rotate hint for portrait phones -->
+  <div id="toast" class="hidden"></div>
   <div id="rotate-hint" class="hidden">📱 Rotate your phone to landscape for the best view</div>
 
   <script type="module" src="/src/main.js"></script>
