@@ -16,9 +16,10 @@ import {
   getUpgrades, buyUpgrade, getCustomization, setCustomization,
   ownsCustom, unlockCustom, getStars, totalStars, isLevelUnlocked,
   getBestLap, metricValue, claimAchievement, canSpinToday, markSpinDone,
-  updateSettings, resetProgress
+  updateSettings, resetProgress, getProfile, setProfileName, setProfileAvatar
 } from './save.js';
 import { audio } from './audio.js';
+import { t, setLanguage } from './i18n.js';
 import { formatTime } from './game.js';
 
 const $ = (id) => document.getElementById(id);
@@ -150,6 +151,9 @@ export class UI {
       onComplete: () => { this.displayedGems = save.gems; }
     });
     $('player-level').textContent = save.playerLevel;
+    document.querySelector('.player-name').textContent =
+      (save.profile.name || 'Player').toUpperCase();
+    document.querySelector('.avatar-face').textContent = save.profile.avatar || '🏁';
     const xpNeeded = xpForNextLevel(save.playerLevel);
     const frac = save.playerLevel >= 50 ? 1 : Math.min(1, save.xp / xpNeeded);
     gsap.to('#xp-fill', { width: `${frac * 100}%`, duration: 0.7, ease: 'power2.out' });
@@ -184,12 +188,12 @@ export class UI {
   // ----------------------------------------------------------
   splash() {
     const tips = [
-      'Collect coins in a chain to build your combo multiplier!',
-      'Blue gems hide on the outside of sharp corners.',
-      'Drifting refills your nitro faster.',
-      'Earn at least 1 star to unlock the next level.',
-      'Upgrade your car in the garage to beat the bosses.',
-      'Come back daily for a free spin in the shop!'
+      '🪙 Collect coins in a chain to build your combo multiplier!',
+      '💎 Blue gems hide on the outside of sharp corners.',
+      '🏁 Finish a race to unlock the next level.',
+      '🚗 Upgrade your car in the garage to beat the bosses.',
+      '🎡 Come back daily for a free spin in the shop!',
+      '📯 Tap the horn button — poo-poo!'
     ];
     $('splash-tip').textContent = tips[Math.floor(Math.random() * tips.length)];
     const tl = gsap.timeline();
@@ -223,6 +227,8 @@ export class UI {
     $('btn-shop').onclick = () => { audio.click(); this.openShop(); };
     $('btn-settings').onclick = () => { audio.click(); this.openSettings(); };
     $('btn-achievements').onclick = () => { audio.click(); this.openShop(); };
+    document.querySelector('.player-chip').style.cursor = 'pointer';
+    document.querySelector('.player-chip').onclick = () => { audio.click(); this.openProfile(); };
     document.querySelectorAll('[data-back]').forEach(btn => {
       btn.onclick = () => {
         audio.click();
@@ -238,16 +244,74 @@ export class UI {
     this.game.showShowcase(car, getCustomization(car.id), 'menu');
     this.game.setShowcaseView('menu');
     $('menu-selection').innerHTML =
-      `🏎 <strong>${car.name}</strong> &nbsp;·&nbsp; ⭐ ${totalStars()}/90 &nbsp;·&nbsp; Level ${Math.min(30, save.unlockedLevel)} unlocked`;
+      `🚗 <strong>${car.name}</strong> &nbsp;·&nbsp; ⭐ ${totalStars()}/90 &nbsp;·&nbsp; ${t('level')} ${Math.min(30, save.unlockedLevel)}`;
     this.showScreen('menu');
+    gsap.killTweensOf('#btn-play');
+    gsap.set('#btn-play', { scale: 1, opacity: 1, x: 0 });
     gsap.fromTo('.menu-buttons .btn',
       { x: -70, opacity: 0 },
-      { x: 0, opacity: 1, duration: 0.45, stagger: 0.07, ease: 'back.out(1.6)' });
+      { x: 0, opacity: 1, duration: 0.45, stagger: 0.07, ease: 'back.out(1.6)',
+        onComplete: () => gsap.to('#btn-play',
+          { scale: 1.045, duration: 0.75, yoyo: true, repeat: -1, ease: 'sine.inOut' }) });
     gsap.fromTo('.game-title', { y: -36, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, ease: 'power3.out' });
-    gsap.killTweensOf('#btn-play');
-    gsap.to('#btn-play', { scale: 1.045, duration: 0.75, yoyo: true, repeat: -1, ease: 'sine.inOut' });
     if (audio.ctx) audio.startMusic('menu');
     if (this.onMenuShown) this.onMenuShown();
+  }
+
+  // ----------------------------------------------------------
+  // Player profile
+  // ----------------------------------------------------------
+  openProfile() {
+    const save = getSave();
+    const profile = getProfile();
+    const avatars = ['🏁', '🏎️', '🚗', '👨', '🧑‍✈️', '🦸', '🐯', '🦁', '🐼', '🚀', '⚽', '🎮'];
+    const avatarGrid = avatars.map(a =>
+      `<button class="profile-avatar ${a === profile.avatar ? 'selected' : ''}" data-avatar="${a}">${a}</button>`
+    ).join('');
+    this.showPopup({
+      title: t('profile'),
+      body: `
+        <div class="profile-stats">
+          <div><span>${t('playerLevel')}</span><strong>${save.playerLevel}</strong></div>
+          <div><span>${t('stars')}</span><strong>⭐ ${totalStars()}/90</strong></div>
+          <div><span>${t('racesFinished')}</span><strong>${save.stats.racesFinished}</strong></div>
+          <div><span>${t('racesWon')}</span><strong>🏆 ${save.stats.racesWon}</strong></div>
+          <div><span>${t('distanceDriven')}</span><strong>${save.stats.distanceKm.toFixed(1)} km</strong></div>
+          <div><span>${t('coinsCollected')}</span><strong>🪙 ${fmt(save.stats.coinsCollected)}</strong></div>
+        </div>
+        <label class="profile-label">${t('yourName')}</label>
+        <input id="profile-name-input" class="profile-input" type="text" maxlength="16"
+               value="${profile.name.replace(/"/g, '&quot;')}" placeholder="Enter your name" />
+        <label class="profile-label">${t('chooseAvatar')}</label>
+        <div class="profile-avatars">${avatarGrid}</div>`,
+      primary: {
+        label: t('saveProfile'),
+        fn: () => {
+          const input = document.getElementById('profile-name-input');
+          if (input) setProfileName(input.value);
+          const selected = document.querySelector('.profile-avatar.selected');
+          if (selected) setProfileAvatar(selected.dataset.avatar);
+          audio.purchase();
+          this.toast(`👤 Profile saved — hello, ${getProfile().name}!`);
+          this.refreshTopBar();
+        }
+      },
+      secondary: { label: t('cancel') }
+    });
+    // Avatar picker wiring (popup DOM exists right after showPopup
+    // when the queue is empty; retry briefly if queued).
+    const wire = () => {
+      const buttons = document.querySelectorAll('.profile-avatar');
+      if (!buttons.length) { setTimeout(wire, 120); return; }
+      buttons.forEach(btn => {
+        btn.onclick = () => {
+          buttons.forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          audio.click();
+        };
+      });
+    };
+    wire();
   }
 
   // ----------------------------------------------------------
@@ -869,8 +933,8 @@ export class UI {
       `${(outline.length / 1000).toFixed(2)} km`,
       `🪙 ${outline.coins}/lap`,
       level.reverse ? '↩️ Reverse' : '',
-      level.night ? '🌙 Night' : '☀️ Day',
-      level.weather === 'rain' ? '🌧️ Rain' : level.weather === 'sandstorm' ? '💨 Sandstorm' : level.weather === 'snow' ? '❄️ Snow' : ''
+      level.night ? t('nightLanterns') : level.mood === 'sunrise' ? t('sunrise') : level.mood === 'noon' ? t('noon') : t('goldenHour'),
+      level.weather === 'rain' ? t('rain') : level.weather === 'sandstorm' ? t('dustWind') : level.weather === 'snow' ? t('snow') : ''
     ].filter(Boolean).join(' · ');
     $('prerace-track-meta').textContent = meta;
 
@@ -990,6 +1054,7 @@ export class UI {
     bindSegmented('setting-steering', 'steering', v => this.input.setSteeringMode(v));
     bindSegmented('setting-camera', 'camera');
     bindSegmented('setting-vibration', 'vibration', v => { this.game.vibrationEnabled = v === 'on'; });
+    bindSegmented('setting-language', 'language', v => setLanguage(v));
     $('setting-music').addEventListener('input', (e) => {
       const v = e.target.value / 100;
       updateSettings({ musicVolume: v });
@@ -1023,7 +1088,7 @@ export class UI {
             this.showMainMenu();
           }
         },
-        secondary: { label: 'CANCEL' }
+        secondary: { label: t('cancel') }
       });
     };
   }
@@ -1045,6 +1110,7 @@ export class UI {
     setSeg('setting-steering', s.steering);
     setSeg('setting-camera', s.camera);
     setSeg('setting-vibration', s.vibration ? 'on' : 'off');
+    setSeg('setting-language', s.language || 'en');
     $('setting-music').value = Math.round(s.musicVolume * 100);
     $('setting-sfx').value = Math.round(s.sfxVolume * 100);
   }
@@ -1059,6 +1125,7 @@ export class UI {
     this.input.bindButton($('touch-brake'), 'brake');
     this.input.bindButton($('touch-nitro'), 'nitro');
     $('btn-pause').onclick = () => this.openPause();
+    $('btn-horn').onclick = () => audio.horn();
     $('btn-camera').onclick = () => {
       audio.click();
       const mode = this.game.toggleCamera();
@@ -1070,6 +1137,7 @@ export class UI {
       else if (this.game.mode === 'paused') this.closePause();
     };
     this.input.onCamera = () => $('btn-camera').click();
+    this.input.onHorn = () => audio.horn();
   }
 
   updateHud() {
@@ -1233,7 +1301,7 @@ export class UI {
     $('finish-xp-label').textContent = `+${results.xp} XP`;
     $('finish-standings').innerHTML = results.standings.map((s, i) => `
       <li class="${s.isPlayer ? 'me' : ''}">
-        <span>${i + 1}. ${s.isPlayer ? '🏎 You' : s.name}</span>
+        <span>${i + 1}. ${s.isPlayer ? '🏎 ' + getProfile().name : s.name}</span>
         <span>${s.finished && s.time ? formatTime(s.time) : '—'}</span>
       </li>`).join('');
     $('finish-next').textContent = results.level.id >= 30 ? '🗺 LEVELS' : 'NEXT ▶';

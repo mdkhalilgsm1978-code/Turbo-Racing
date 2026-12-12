@@ -8,6 +8,13 @@ import * as THREE from 'three';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { buildCar, buildSilhouette } from './carModel.js';
 import { buildTrack } from './trackBuilder.js';
+import {
+  VILLAGE, WIND, makeSkyDome, makeWaterMaterial, addPalms,
+  addBananaTrees, addMangoTrees, addBamboo, addGrassTufts,
+  addFlowers, addReeds, addLilyPads, makeHut, makeBoat,
+  makeBridge, addLanterns, makeBirds, makeButterflies,
+  makeFallingLeaves, makeClouds
+} from './village.js';
 import { CoinField } from './coins.js';
 import { createPhysicsWorld, CarController } from './carPhysics.js';
 import { AIController } from './ai.js';
@@ -17,12 +24,12 @@ import {
   getWorld, levelTargetTime
 } from './config.js';
 import {
-  recordBestLap, getBestLap, addCoins, addXP, recordLevelResult,
+  recordBestLap, getBestLap, addCoins, addXP, recordLevelResult, getStars,
   bumpStat, setStatMax
 } from './save.js';
 
-const AI_NAMES = ['Rex', 'Maya', 'Kaito', 'Zara', 'Leo', 'Nina', 'Omar'];
-const BOSS_NAMES = { city: 'VEX', desert: 'SAHARA', snow: 'FROST' };
+const AI_NAMES = ['Rafi', 'Maya', 'Sumon', 'Priya', 'Arif', 'Lila', 'Omar'];
+const BOSS_NAMES = { city: 'RAJA', desert: 'TUFAN', snow: 'KUASHA' };
 
 export function formatTime(seconds) {
   if (seconds === null || seconds === undefined || !isFinite(seconds)) return '--:--.---';
@@ -193,7 +200,9 @@ export class Game {
   }
 
   // ----------------------------------------------------------
-  // Garage showcase: neon turntable, drag to rotate.
+  // Menu / garage showcase: golden-hour village riverside.
+  // The car sits on a dirt patch beside the river, coconut
+  // palms swaying, a hut and boat behind, birds overhead.
   // ----------------------------------------------------------
   showShowcase(carDef, customization, view = 'menu') {
     this.mode = 'menu';
@@ -202,73 +211,155 @@ export class Game {
     audio.stopEngine();
     audio.stopScreech();
 
-    this.scene.background = new THREE.Color(0x070b1a);
-    this.scene.fog = new THREE.Fog(0x070b1a, 26, 70);
-    this.hemi.intensity = 0.55;
-    this.hemi.color.setHex(0x8fb8ff);
-    this.sun.intensity = 1.5;
-    this.sun.color.setHex(0xffffff);
-    this.sun.position.set(8, 14, 6);
+    this.scene.background = new THREE.Color(0xffd9a0);
+    this.scene.fog = new THREE.Fog(0xf2d8ae, 34, 130);
+    this.hemi.intensity = 0.66;
+    this.hemi.color.setHex(0xbfd9ee);
+    this.hemi.groundColor.setHex(0x8a7a52);
+    this.sun.intensity = 2.5;
+    this.sun.color.setHex(0xffc98a);
+    this.sun.position.set(26, 15, 10);
     this.sun.target.position.set(0, 0, 0);
 
     const group = new THREE.Group();
-    // Floor
-    const floor = new THREE.Mesh(
-      new THREE.CircleGeometry(34, 48),
-      new THREE.MeshStandardMaterial({ color: 0x0b1020, roughness: 0.35, metalness: 0.65 })
-    );
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -0.26;
-    floor.receiveShadow = true;
-    group.add(floor);
-    const grid = new THREE.GridHelper(64, 32, 0x123a5c, 0x0e2440);
-    grid.position.y = -0.24;
-    grid.material.transparent = true;
-    grid.material.opacity = 0.5;
-    group.add(grid);
-    // Turntable platform
-    const platform = new THREE.Mesh(
-      new THREE.CylinderGeometry(4.3, 4.6, 0.26, 48),
-      new THREE.MeshStandardMaterial({ color: 0x141b30, roughness: 0.3, metalness: 0.8 })
-    );
-    platform.position.y = -0.13;
-    platform.receiveShadow = true;
-    group.add(platform);
-    // Neon rings
-    const ring1 = new THREE.Mesh(
-      new THREE.TorusGeometry(4.32, 0.045, 10, 72),
-      new THREE.MeshBasicMaterial({ color: 0x00e5ff })
-    );
-    ring1.rotation.x = Math.PI / 2;
-    ring1.position.y = 0.01;
-    group.add(ring1);
-    const ring2 = new THREE.Mesh(
-      new THREE.TorusGeometry(5.4, 0.03, 10, 72),
-      new THREE.MeshBasicMaterial({ color: 0xff2e97 })
-    );
-    ring2.rotation.x = Math.PI / 2;
-    ring2.position.y = -0.2;
-    group.add(ring2);
-    this._showcaseRings = [ring1, ring2];
-    // Backdrop pillars of light
-    for (let i = 0; i < 7; i++) {
-      const a = (i / 7) * Math.PI * 2;
-      const pillar = new THREE.Mesh(
-        new THREE.BoxGeometry(0.16, 9, 0.16),
-        new THREE.MeshBasicMaterial({ color: i % 2 ? 0x00e5ff : 0xff2e97, transparent: true, opacity: 0.55 })
-      );
-      pillar.position.set(Math.sin(a) * 15, 4.2, Math.cos(a) * 15);
-      group.add(pillar);
-    }
-    // Spotlights
-    const key = new THREE.SpotLight(0xffffff, 260, 60, 0.6, 0.5, 1.6);
-    key.position.set(7, 13, 8);
-    key.castShadow = this.quality !== 'low';
-    group.add(key, key.target);
-    const rim = new THREE.SpotLight(0x00e5ff, 150, 60, 0.7, 0.6, 1.6);
-    rim.position.set(-10, 7, -9);
-    group.add(rim, rim.target);
+    const updaters = [];
+    let seed = 1234567;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
 
+    // Sky + clouds
+    group.add(makeSkyDome(0x7fb2dd, 0xffd9a0,
+      new THREE.Vector3(0.85, 0.32, 0.35), 0xffc98a));
+    const clouds = makeClouds(7, rand, 0xffe3c2);
+    group.add(clouds.group);
+    updaters.push((t, dt) => clouds.update(t, dt));
+
+    // Grass ground + dirt patch under the car + dirt road strip
+    const ground = new THREE.Mesh(
+      new THREE.CircleGeometry(90, 40),
+      new THREE.MeshStandardMaterial({ color: 0x5d8a42, roughness: 1 }));
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.06;
+    ground.receiveShadow = true;
+    group.add(ground);
+    const dirt = new THREE.Mesh(
+      new THREE.CircleGeometry(5.4, 36),
+      new THREE.MeshStandardMaterial({ color: 0x9a7b55, roughness: 1 }));
+    dirt.rotation.x = -Math.PI / 2;
+    dirt.position.y = -0.02;
+    dirt.receiveShadow = true;
+    group.add(dirt);
+    const road = new THREE.Mesh(
+      new THREE.PlaneGeometry(7.5, 90),
+      new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: 1 }));
+    road.rotation.x = -Math.PI / 2;
+    road.rotation.z = 0.5;
+    road.position.set(-3.5, -0.04, 0);
+    road.receiveShadow = true;
+    group.add(road);
+
+    // River behind the car with a boat and bridge
+    const water = makeWaterMaterial();
+    const river = new THREE.Mesh(new THREE.PlaneGeometry(180, 17), water.material);
+    river.rotation.x = -Math.PI / 2;
+    river.position.set(0, -0.24, -21);
+    group.add(river);
+    updaters.push((t) => water.update(t));
+    const bank = new THREE.Mesh(
+      new THREE.PlaneGeometry(180, 3.4),
+      new THREE.MeshStandardMaterial({ color: VILLAGE.sand, roughness: 1 }));
+    bank.rotation.x = -Math.PI / 2;
+    bank.position.set(0, -0.1, -11.6);
+    bank.receiveShadow = true;
+    group.add(bank);
+    const boat = makeBoat(rand);
+    boat.position.set(-8.5, -0.2, -20);
+    boat.rotation.y = 1.25;
+    group.add(boat);
+    updaters.push((t) => {
+      boat.position.y = -0.2 + Math.sin(t * 0.9) * 0.08;
+      boat.rotation.z = Math.sin(t * 0.7) * 0.03;
+    });
+    const bridge = makeBridge(19);
+    bridge.position.set(11, 0.05, -20);
+    bridge.rotation.y = 0.12;
+    group.add(bridge);
+
+    // Palms framing the scene + trees + bamboo
+    const palmSpots = [
+      [-7.5, -6.5, 1.15], [7.8, -5.5, 1.0], [-11, 2, 0.95], [11.5, 3.5, 1.2],
+      [-5.5, -12, 1.05], [6, -12.5, 0.9], [-16, -9, 1.25], [17, -8, 1.1],
+      [-14, 9, 1.0], [15, 10, 0.95], [0, -34, 1.3], [-20, -30, 1.15], [21, -31, 1.2]
+    ].map(([x, z, s]) => ({ x, z, s, r: rand() * 6.28 }));
+    addPalms(group, palmSpots, rand);
+    addBananaTrees(group, [
+      { x: -9.5, z: -3, s: 1.1, r: 1 }, { x: 9.8, z: -1, s: 1.0, r: 2 },
+      { x: -13, z: 6, s: 1.2, r: 3 }, { x: 13.5, z: 7, s: 1.05, r: 4 }
+    ], rand);
+    addMangoTrees(group, [
+      { x: -18, z: -16, s: 1.25, r: 1 }, { x: 19, z: -15, s: 1.15, r: 2 },
+      { x: -22, z: 4, s: 1.35, r: 3 }, { x: 23, z: 5, s: 1.2, r: 4 }
+    ], rand);
+    addBamboo(group, [
+      { x: -12.5, z: -10, s: 1.1, r: 0 }, { x: 13, z: -10.5, s: 1.0, r: 0 },
+      { x: -19, z: 11, s: 1.2, r: 0 }, { x: 20, z: 12, s: 1.1, r: 0 }
+    ], rand);
+
+    // Huts
+    const hut1 = makeHut(rand, 0xcbb59a);
+    hut1.position.set(-14.5, 0, -13.5);
+    hut1.rotation.y = 0.55;
+    hut1.scale.setScalar(1.15);
+    group.add(hut1);
+    const hut2 = makeHut(rand, 0xd8c39a);
+    hut2.position.set(16, 0, -14);
+    hut2.rotation.y = -0.5;
+    group.add(hut2);
+
+    // Grass, flowers, reeds, lily pads
+    const scatterRing = (n, rMin, rMax) => {
+      const out = [];
+      for (let i = 0; i < n; i++) {
+        const a = rand() * Math.PI * 2;
+        const r = rMin + rand() * (rMax - rMin);
+        const x = Math.cos(a) * r, z = Math.sin(a) * r;
+        if (z < -10 && z > -30) continue; // keep the river clear
+        out.push({ x, z, s: 0.8 + rand() * 0.7, r: rand() * 6.28 });
+      }
+      return out;
+    };
+    addGrassTufts(group, scatterRing(130, 6, 34), rand);
+    addFlowers(group, scatterRing(80, 5.8, 26), rand);
+    const reeds = [], lilies = [];
+    for (let i = 0; i < 46; i++) {
+      reeds.push({ x: -34 + rand() * 68, z: -13.4 - rand() * 1.6, s: 0.8 + rand() * 0.7, r: rand() * 3 });
+      if (i % 2 === 0) lilies.push({ x: -30 + rand() * 60, z: -16 - rand() * 9, s: 0.7 + rand() * 0.9, r: rand() * 3 });
+    }
+    addReeds(group, reeds, rand);
+    addLilyPads(group, lilies, rand);
+
+    // Lanterns by the dirt patch
+    addLanterns(group, [
+      { x: -5.6, z: 3.4, s: 1, r: 0 }, { x: 5.6, z: 3.4, s: 1, r: 0 },
+      { x: -5.6, z: -4.2, s: 1, r: 0 }, { x: 5.6, z: -4.2, s: 1, r: 0 }
+    ], true);
+
+    // Living atmosphere
+    const birds = makeBirds(7, rand, 55, 26);
+    group.add(birds.group);
+    updaters.push((t) => birds.update(t));
+    const flies = makeButterflies(7, rand, 26);
+    group.add(flies.group);
+    updaters.push((t) => flies.update(t));
+    const leaves = makeFallingLeaves(70, rand, 44);
+    group.add(leaves.group);
+    updaters.push((t, dt) => leaves.update(t, dt));
+
+    this._showcaseUpdaters = updaters;
+    this._showcaseTime = 0;
+    this._orbitAngle = 0.65;
     this.scene.add(group);
     this.showcaseGroup = group;
     this._placeShowcaseCar(carDef, customization);
@@ -310,25 +401,26 @@ export class Game {
 
   _updateShowcase(dt) {
     if (!this.showcaseCar) return;
+    this._showcaseTime = (this._showcaseTime || 0) + dt;
+    WIND.value = this._showcaseTime;
+    if (this._showcaseUpdaters) {
+      for (const update of this._showcaseUpdaters) update(this._showcaseTime, dt);
+    }
     if (!this._showcaseDragging) {
       this.showcaseVel *= Math.exp(-2.2 * dt);
-      const autoSpin = this.showcaseView === 'menu' ? 0.35 : 0.12;
-      this.showcaseRotY += (autoSpin + this.showcaseVel * 8) * dt;
+      this.showcaseRotY += this.showcaseVel * 8 * dt;
     }
     this.showcaseCar.group.rotation.y = this.showcaseRotY;
-    // Gentle ring pulse
-    const t = performance.now() / 1000;
-    if (this._showcaseRings) {
-      const s = 1 + Math.sin(t * 2.2) * 0.012;
-      this._showcaseRings[0].scale.set(s, s, 1);
-    }
+    // Slow cinematic orbit in the menu; steadier view in garage.
     const garage = this.showcaseView === 'garage';
-    const targetPos = garage
-      ? new THREE.Vector3(0, 2.0, 9.6)
-      : new THREE.Vector3(5.6, 2.5, 8.8);
-    this.camera.position.lerp(targetPos, 1 - Math.exp(-3.2 * dt));
-    this.camera.lookAt(0, 0.75, 0);
-    this.camera.fov += (58 - this.camera.fov) * (1 - Math.exp(-4 * dt));
+    if (!garage && !this._showcaseDragging) this._orbitAngle += dt * 0.07;
+    const angle = garage ? 0.5 : this._orbitAngle;
+    const dist = garage ? 9.4 : 10.6;
+    const targetPos = new THREE.Vector3(
+      Math.sin(angle) * dist, garage ? 2.1 : 2.7, Math.cos(angle) * dist);
+    this.camera.position.lerp(targetPos, 1 - Math.exp(-2.6 * dt));
+    this.camera.lookAt(0, 0.8, 0);
+    this.camera.fov += (56 - this.camera.fov) * (1 - Math.exp(-4 * dt));
     this.camera.updateProjectionMatrix();
   }
 
@@ -337,7 +429,7 @@ export class Game {
     if (this._outlineCache[level.id]) return this._outlineCache[level.id];
     const world = getWorld(level.world);
     const track = buildTrack(world, world.layouts[level.layout], {
-      quality: 'low', night: level.night, reverse: level.reverse, weather: level.weather
+      quality: 'low', night: level.night, reverse: level.reverse, weather: level.weather, mood: level.mood
     });
     const points = track.samples.filter((_, i) => i % 3 === 0).map(s => ({ x: s.pos.x, z: s.pos.z }));
     const outline = { points, length: track.length, coins: track.coinPlacements.length };
@@ -365,7 +457,8 @@ export class Game {
       quality: this.quality,
       night: cfg.level.night,
       reverse: cfg.level.reverse,
-      weather: cfg.level.weather
+      weather: cfg.level.weather,
+      mood: cfg.level.mood
     });
     this.scene.add(this.track.group);
     const env = this.track.environment;
@@ -374,7 +467,9 @@ export class Game {
     this.sun.color.setHex(env.sunColor);
     this.sun.intensity = env.sunIntensity;
     this.hemi.intensity = env.ambientIntensity;
-    this.hemi.color.setHex(cfg.level.night ? 0x5a74b8 : 0xcfe8ff);
+    this.hemi.color.setHex(env.hemiSky);
+    this.hemi.groundColor.setHex(env.hemiGround);
+    this._sunDir = new THREE.Vector3(...env.sunDir).normalize();
     this._computeMinimapBounds();
 
     this.coinField = new CoinField(this.track.coinPlacements, this.track.gemPlacements);
@@ -661,6 +756,31 @@ export class Game {
         );
       }
     }
+    // Exhaust puffs from the old engine + dust kicked up on dirt
+    const speedAbs = Math.abs(ctrl.speed);
+    if (car._input.throttle > 0 && Math.random() < 0.55 * qualityScale + 0.15) {
+      this._spawnParticle(
+        pos.x - fx * 2.55 + rx * 0.5, 0.32,
+        pos.z - fz * 2.55 + rz * 0.5,
+        -fx * 3.2 + (Math.random() - 0.5), 0.9 + Math.random() * 0.7,
+        -fz * 3.2 + (Math.random() - 0.5),
+        0.55 + Math.random() * 0.4,
+        0.5 + Math.random() * 0.4, 2.6,
+        0.62, 0.6, 0.58
+      );
+    }
+    if (speedAbs > 9 && Math.random() < qualityScale * 0.8) {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      this._spawnParticle(
+        pos.x - fx * 1.7 + rx * side * 0.85, 0.3,
+        pos.z - fz * 1.7 + rz * side * 0.85,
+        -fx * 2.4 + (Math.random() - 0.5) * 1.4, 0.8 + Math.random(),
+        -fz * 2.4 + (Math.random() - 0.5) * 1.4,
+        0.8 + Math.random() * 0.5,
+        1.1 + Math.random() * 0.8, 2.8,
+        0.78, 0.66, 0.47
+      );
+    }
     if (ctrl.nitroActive) {
       for (const side of [-0.42, 0.42]) {
         this._spawnParticle(
@@ -669,7 +789,7 @@ export class Game {
           -fx * (14 + Math.random() * 8), 0.4, -fz * (14 + Math.random() * 8),
           0.22 + Math.random() * 0.12,
           1.1 + Math.random() * 0.7, -2.4,
-          0.25, 0.65, 1.0
+          1.0, 0.55, 0.18
         );
       }
     }
@@ -795,6 +915,7 @@ export class Game {
       if (this.coinField.comboCount === 0) this._lastComboTier = 0;
     }
     this._updateWeather(dt);
+    if (this.track.updateEnvironment) this.track.updateEnvironment(dt);
 
     // --- Player stats + audio ---
     const pCtrl = this.player.controller;
@@ -823,7 +944,8 @@ export class Game {
 
     this._updateCamera(dt);
     const pp = pCtrl.position;
-    this.sun.position.set(pp.x + 70, 110, pp.z + 45);
+    const sd = this._sunDir || new THREE.Vector3(0.5, 1, 0.3);
+    this.sun.position.set(pp.x + sd.x * 130, Math.max(28, sd.y * 130), pp.z + sd.z * 130);
     this.sun.target.position.set(pp.x, 0, pp.z);
   }
 
@@ -919,6 +1041,10 @@ export class Game {
     } else {
       positionCoins = Math.round(120 * level.rewardScale);
       xp = 30 + this.totalLaps * 10;
+      // Completing all time-trial laps also unlocks the next level.
+      if (this.player.lap > this.totalLaps) {
+        levelRecord = recordLevelResult(level.id, getStars(level.id), totalTime, true);
+      }
     }
 
     const totalCoins = positionCoins + collectedValue;

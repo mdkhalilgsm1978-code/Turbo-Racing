@@ -27,6 +27,7 @@ export class Input {
       this.keys.add(k);
       if (k === 'p' || k === 'escape') { if (this.onPause) this.onPause(); }
       if (k === 'c') { if (this.onCamera) this.onCamera(); }
+      if (k === 'h') { if (this.onHorn) this.onHorn(); }
     });
     window.addEventListener('keyup', (e) => {
       this.keys.delete(e.key.toLowerCase());
@@ -70,15 +71,14 @@ export class Input {
         else if (angle === -90 || angle === 270) tilt = -e.beta;
         else tilt = e.gamma;
         if (tilt === null || tilt === undefined) return;
-        // Gentle tilt steering: wide dead zone, full lock needs a
-        // big tilt (~38 degrees), and a soft curve so small tilts
-        // make small turns.
-        const dead = 4;
+        // Balanced tilt steering: small dead zone, full lock at a
+        // comfortable ~29 degrees, soft curve in between.
+        const dead = 3;
         let v = tilt;
         if (Math.abs(v) < dead) v = 0;
         else v = v - Math.sign(v) * dead;
-        const norm = Math.max(-1, Math.min(1, v / 34));
-        this.tiltSteer = Math.sign(norm) * Math.pow(Math.abs(norm), 1.35) * 0.92;
+        const norm = Math.max(-1, Math.min(1, v / 26));
+        this.tiltSteer = Math.sign(norm) * Math.pow(Math.abs(norm), 1.2);
       });
       this.tiltEnabled = true;
       return true;
@@ -108,7 +108,7 @@ export class Input {
     // Fast attack, slightly slower release — feels responsive but smooth.
     // Tilt mode is smoothed more so the car does not twitch.
     const tiltActive = this.steeringMode === 'tilt' && touchSteer === 0 && keySteer === 0;
-    const rate = tiltActive ? 5.0 : (targetSteer !== 0 ? 7.5 : 9.5);
+    const rate = tiltActive ? 6.0 : (targetSteer !== 0 ? 7.5 : 9.5);
     const diff = targetSteer - this.state.steer;
     const step = Math.sign(diff) * Math.min(Math.abs(diff), rate * dt);
     this.state.steer += step;

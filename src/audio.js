@@ -1,7 +1,8 @@
 // ============================================================
-// Turbo Racing — sound engine (Web Audio API, no audio files)
-// Engine hum with pitch by speed, tire screech, collision
-// thuds, countdown beeps, UI clicks and a procedural music loop.
+// Golden Village — sound engine (Web Audio API, no audio files)
+// Old-engine rumble, wooden button thuds, bulb horn, coin
+// ching, birds + river + wind ambience, and a gentle acoustic
+// village music loop (flute + plucked strings + soft tabla).
 // ============================================================
 
 class AudioEngine {
@@ -82,10 +83,10 @@ class AudioEngine {
   updateEngine(rpm01, throttle) {
     if (!this.engineNodes) return;
     const t = this.ctx.currentTime;
-    const base = 52 + rpm01 * 210;
+    const base = 40 + rpm01 * 150; // old engine, low rumble
     this.engineNodes.osc1.frequency.setTargetAtTime(base, t, 0.05);
     this.engineNodes.osc2.frequency.setTargetAtTime(base * 0.5 + 3, t, 0.05);
-    this.engineNodes.filter.frequency.setTargetAtTime(360 + rpm01 * 2400 + throttle * 500, t, 0.06);
+    this.engineNodes.filter.frequency.setTargetAtTime(300 + rpm01 * 1500 + throttle * 400, t, 0.06);
     this.engineNodes.gain.gain.setTargetAtTime(0.05 + throttle * 0.055 + rpm01 * 0.02, t, 0.08);
   }
 
@@ -160,16 +161,44 @@ class AudioEngine {
     this.beep(final ? 1046 : 587, final ? 0.5 : 0.18, 'square', 0.2);
   }
 
+  // Wooden signboard button thud.
   click() {
-    this.beep(880, 0.06, 'triangle', 0.1);
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(190, t);
+    osc.frequency.exponentialRampToValueAtTime(82, t + 0.09);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.32, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+    osc.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(t);
+    osc.stop(t + 0.13);
+    this.beep(620, 0.03, 'triangle', 0.05);
+  }
+
+  // Old-car bulb horn: "poo-poo!" (two warm honks).
+  horn() {
+    if (!this.ctx) return;
+    const honk = (delay) => setTimeout(() => {
+      this.beep(392, 0.16, 'sawtooth', 0.10);
+      this.beep(494, 0.16, 'sawtooth', 0.08);
+      this.beep(784, 0.14, 'triangle', 0.06);
+    }, delay);
+    honk(0);
+    honk(210);
   }
 
   // Coin ding — pitch climbs with the combo tier.
   coin(comboTier = 0) {
     if (!this.ctx) return;
-    const base = 1180 + comboTier * 220;
-    this.beep(base, 0.08, 'triangle', 0.13);
-    setTimeout(() => this.beep(base * 1.335, 0.13, 'triangle', 0.13), 60);
+    const base = 1568 + comboTier * 180;
+    this.beep(base, 0.09, 'sine', 0.14);
+    this.beep(base * 2.76, 0.06, 'sine', 0.05);
+    setTimeout(() => this.beep(base * 1.335, 0.16, 'sine', 0.13), 55);
   }
 
   gem() {
@@ -289,39 +318,166 @@ class AudioEngine {
     osc.stop(t + 0.5);
   }
 
-  // ---------- Procedural background music ----------
-  // Driving bass + arpeggio, generated live. Theme shifts the
-  // root note and tempo per world: menu / city / desert / snow.
+  // ---------- Village ambience: river, wind, birds ----------
+  startAmbience() {
+    if (!this.ctx || this.ambienceNodes) return;
+    const ctx = this.ctx;
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < data.length; i++) {
+      // Pinkish noise for water/wind
+      const white = Math.random() * 2 - 1;
+      last = (last + 0.02 * white) / 1.02;
+      data[i] = last * 3.2;
+    }
+    const makeLoop = (type, freq, gainValue, lfoRate, lfoDepth) => {
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+      const filter = ctx.createBiquadFilter();
+      filter.type = type;
+      filter.frequency.value = freq;
+      const gain = ctx.createGain();
+      gain.gain.value = gainValue;
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = lfoRate;
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.value = lfoDepth;
+      lfo.connect(lfoGain);
+      lfoGain.connect(gain.gain);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.musicGain);
+      src.start();
+      lfo.start();
+      return { src, lfo };
+    };
+    const river = makeLoop('lowpass', 520, 0.05, 0.23, 0.018);
+    const wind = makeLoop('bandpass', 900, 0.022, 0.11, 0.014);
+    // Random bird chirps
+    const chirp = () => {
+      if (!this.ambienceNodes) return;
+      const base = 2400 + Math.random() * 1600;
+      const notes = 2 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < notes; i++) {
+        setTimeout(() => {
+          if (!this.ctx) return;
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(base, t);
+          osc.frequency.exponentialRampToValueAtTime(base * (1.25 + Math.random() * 0.3), t + 0.07);
+          osc.frequency.exponentialRampToValueAtTime(base * 0.92, t + 0.14);
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime(0.045, t + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+          osc.connect(gain);
+          gain.connect(this.musicGain);
+          osc.start(t);
+          osc.stop(t + 0.18);
+        }, i * 170);
+      }
+      this.ambienceNodes.birdTimer = setTimeout(chirp, 2600 + Math.random() * 5200);
+    };
+    this.ambienceNodes = { river, wind, birdTimer: setTimeout(chirp, 900) };
+  }
+
+  stopAmbience() {
+    if (!this.ambienceNodes) return;
+    clearTimeout(this.ambienceNodes.birdTimer);
+    for (const node of [this.ambienceNodes.river, this.ambienceNodes.wind]) {
+      try { node.src.stop(); node.lfo.stop(); } catch (e) {}
+    }
+    this.ambienceNodes = null;
+  }
+
+  // ---------- Procedural village music ----------
+  // Gentle acoustic loop: bansuri-like flute melody over plucked
+  // dotara strings and a soft tabla pulse. Pentatonic, calm.
+  // Themes shift root/tempo: menu / city / desert / snow.
   startMusic(theme = 'menu') {
     if (!this.ctx) return;
+    this.startAmbience();
     if (this.musicTimer && this.musicTheme === theme) return;
     this.stopMusic();
     this.musicTheme = theme;
     const themes = {
-      menu:   { root: 55.0,  stepMs: 230 },  // A1, relaxed
-      city:   { root: 55.0,  stepMs: 200 },  // A1, driving
-      desert: { root: 49.0,  stepMs: 214 },  // G1, groovy
-      snow:   { root: 65.41, stepMs: 238 }   // C2, calm
+      menu:   { root: 220.0, stepMs: 340 },  // A3, relaxed
+      city:   { root: 220.0, stepMs: 280 },  // Shonar Gram
+      desert: { root: 196.0, stepMs: 300 },  // Nodir Char, G3
+      snow:   { root: 261.63, stepMs: 360 }  // Sheet er Gram, C4
     };
     const cfg = themes[theme] || themes.menu;
     const r = cfg.root;
-    const bassLine = [1, 1, 1.189, 1, 0.891, 0.891, 1.059, 1.335].map(m => r * m);
-    const arpNotes = [4, 4.756, 5.993, 8, 5.993, 4.756, 7.127, 5.993].map(m => r * m);
+    // Pentatonic scale ratios
+    const scale = [1, 1.125, 1.335, 1.5, 1.782, 2, 2.25, 2.67];
+    const melody = [4, 3, 2, 3, 4, 4, 5, 4, 3, 2, 1, 2, 3, 2, 1, 0,
+                    4, 3, 2, 3, 4, 5, 6, 5, 4, 3, 2, 3, 2, 1, 2, -1];
+    const pluck = [0, -1, 2, -1, 0, -1, 3, -1, 0, -1, 2, -1, 1, -1, 2, -1];
     this.musicStep = 0;
     const tick = () => {
       if (!this.ctx) return;
-      const step = this.musicStep % 16;
-      const bar = Math.floor(this.musicStep / 16) % 4;
-      const roots = [1, 1, 0.891, 1.122];
-      this.playNote(bassLine[step % 8] * roots[bar], 0.2, 'triangle', 0.5, this.musicGain);
-      if (step % 2 === 0) {
-        this.playNote(arpNotes[(step / 2) % 8] * roots[bar], 0.16, 'square', 0.1, this.musicGain);
+      const step = this.musicStep % 32;
+      const bar = Math.floor(this.musicStep / 32) % 2;
+      const shift = bar === 1 ? 1.125 : 1;
+      const note = melody[step];
+      if (note >= 0 && step % 2 === 0) {
+        this.playFlute(r * scale[note] * shift, cfg.stepMs * 1.9 / 1000, 0.16);
       }
-      if (step % 2 === 1) this.playHat();
+      const p = pluck[step % 16];
+      if (p >= 0) {
+        this.playNote(r * 0.5 * scale[p] * shift, 0.34, 'triangle', 0.34, this.musicGain);
+        this.playNote(r * scale[p] * shift, 0.2, 'triangle', 0.1, this.musicGain);
+      }
+      if (step % 8 === 0 || step % 8 === 6) this.playTabla(step % 8 === 0);
       this.musicStep++;
     };
     tick();
     this.musicTimer = setInterval(tick, cfg.stepMs);
+  }
+
+  playFlute(freq, duration, volume) {
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    const vibrato = ctx.createOscillator();
+    vibrato.frequency.value = 5.2;
+    const vibGain = ctx.createGain();
+    vibGain.gain.setValueAtTime(0, t);
+    vibGain.gain.linearRampToValueAtTime(freq * 0.006, t + duration * 0.5);
+    vibrato.connect(vibGain);
+    vibGain.connect(osc.frequency);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(volume, t + 0.07);
+    gain.gain.setValueAtTime(volume, t + duration * 0.7);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    osc.connect(gain);
+    gain.connect(this.musicGain);
+    osc.start(t);
+    vibrato.start(t);
+    osc.stop(t + duration + 0.03);
+    vibrato.stop(t + duration + 0.03);
+  }
+
+  playTabla(deep) {
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(deep ? 150 : 320, t);
+    osc.frequency.exponentialRampToValueAtTime(deep ? 82 : 210, t + 0.12);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(deep ? 0.3 : 0.14, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    osc.connect(gain);
+    gain.connect(this.musicGain);
+    osc.start(t);
+    osc.stop(t + 0.18);
   }
 
   playNote(freq, duration, type, volume, destination) {

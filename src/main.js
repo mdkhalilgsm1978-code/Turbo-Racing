@@ -9,7 +9,8 @@ import { Input } from './input.js';
 import { UI } from './ui.js';
 import { audio } from './audio.js';
 import { getSave } from './save.js';
-import { checkForUpdate } from './updateCheck.js';
+import { checkForUpdateDetailed } from './updateCheck.js';
+import { setLanguage } from './i18n.js';
 
 const container = document.getElementById('game-container');
 const game = new Game(container);
@@ -18,6 +19,7 @@ const ui = new UI(game, input);
 
 // Apply saved settings.
 const settings = getSave().settings;
+setLanguage(settings.language || 'en');
 game.setQuality(settings.graphics);
 game.vibrationEnabled = settings.vibration !== false;
 audio.setMusicVolume(settings.musicVolume);
@@ -95,12 +97,14 @@ async function runUpdateCheck(manual = false) {
   }
   lastUpdateCheck = now;
   if (manual) ui.toast('🔍 Checking for updates…');
-  const info = await checkForUpdate();
-  if (info) {
-    pendingUpdate = info;
+  const result = await checkForUpdateDetailed();
+  if (result.status === 'update') {
+    pendingUpdate = result.info;
     maybeShowUpdate(manual);
-  } else if (manual) {
+  } else if (manual && result.status === 'latest') {
     ui.toast('✅ You already have the latest version');
+  } else if (manual && result.status === 'error') {
+    ui.toast('⚠️ Could not check — check internet and try again');
   }
 }
 

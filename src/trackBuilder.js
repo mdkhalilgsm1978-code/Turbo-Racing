@@ -1,30 +1,46 @@
 // ============================================================
-// Turbo Racing v2 — track builder
-// Turns a world + layout into a full circuit: road ribbon,
-// curbs, barriers (visual + physics), start gantry, themed
-// scenery, night mode, and coin/gem placement data.
-// All geometry is generated in code — fully offline.
+// Golden Village — track builder
+// Turns a world + layout into a village circuit: dirt road,
+// brick curbs, bamboo-fence barriers (visual + physics),
+// wooden start gantry, coconut palms, river with boats, rice
+// paddies, thatched huts, lanterns, and coin/gem placement.
+// Time-of-day moods: sunrise / noon / sunset / night, plus
+// rain, dust-storm and snow weather. Fully offline.
 // ============================================================
 
 import * as THREE from 'three';
+import {
+  VILLAGE, WIND, makeSkyDome, makeWaterMaterial, addPalms,
+  addBananaTrees, addMangoTrees, addBamboo, addGrassTufts,
+  addFlowers, addReeds, addLilyPads, makeHut, makeBoat,
+  makeBridge, addLanterns, makeBirds, makeButterflies,
+  makeFallingLeaves, makeClouds
+} from './village.js';
 
 // ---------- Canvas textures ----------
 function makeRoadTexture(roadColor, night) {
+  // Packed-dirt village road with wheel tracks and cream edges.
   const c = document.createElement('canvas');
   c.width = 256; c.height = 256;
   const g = c.getContext('2d');
   g.fillStyle = '#' + new THREE.Color(roadColor).getHexString();
   g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 2600; i++) {
-    const v = 18 + Math.random() * 40;
-    g.fillStyle = `rgba(${v + 30},${v + 32},${v + 38},${0.25 + Math.random() * 0.3})`;
-    g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+  for (let i = 0; i < 3200; i++) {
+    const warm = 90 + Math.random() * 90;
+    g.fillStyle = `rgba(${warm + 40},${warm},${warm * 0.55},${0.18 + Math.random() * 0.3})`;
+    g.fillRect(Math.random() * 256, Math.random() * 256, 2.5, 2.5);
   }
-  g.fillStyle = night ? '#cfd8ff' : '#e8e8e8';
-  g.fillRect(6, 0, 7, 256);
-  g.fillRect(243, 0, 7, 256);
-  g.fillStyle = '#f7d154';
-  g.fillRect(124, 18, 8, 96);
+  // Darker wheel tracks
+  g.fillStyle = 'rgba(70,48,28,0.35)';
+  g.fillRect(52, 0, 34, 256);
+  g.fillRect(170, 0, 34, 256);
+  // Cream edge lines
+  g.fillStyle = night ? '#e8ddc0' : '#f5e6c8';
+  g.fillRect(5, 0, 7, 256);
+  g.fillRect(244, 0, 7, 256);
+  // Centre dashes in warm gold
+  g.fillStyle = '#d4a017';
+  g.fillRect(124, 18, 8, 92);
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
@@ -37,9 +53,9 @@ function makeCurbTexture() {
   const c = document.createElement('canvas');
   c.width = 64; c.height = 64;
   const g = c.getContext('2d');
-  g.fillStyle = '#d7263d';
+  g.fillStyle = '#9c3b2e';
   g.fillRect(0, 0, 64, 32);
-  g.fillStyle = '#f4f4f4';
+  g.fillStyle = '#f5e6c8';
   g.fillRect(0, 32, 64, 32);
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
@@ -65,56 +81,31 @@ function makeCheckerTexture() {
 }
 
 function makeBannerTexture(text, night) {
+  // Hand-painted wooden signboard.
   const c = document.createElement('canvas');
   c.width = 1024; c.height = 128;
   const g = c.getContext('2d');
-  const grad = g.createLinearGradient(0, 0, 1024, 0);
-  grad.addColorStop(0, night ? '#160a3d' : '#0b2a6b');
-  grad.addColorStop(0.5, night ? '#3b1178' : '#1256c9');
-  grad.addColorStop(1, night ? '#160a3d' : '#0b2a6b');
-  g.fillStyle = grad;
+  g.fillStyle = '#5a3a22';
   g.fillRect(0, 0, 1024, 128);
-  g.fillStyle = night ? '#00e5ff' : '#ffd60a';
-  g.fillRect(0, 0, 1024, 8);
-  g.fillRect(0, 120, 1024, 8);
-  g.font = 'bold 64px Arial, sans-serif';
+  for (let i = 0; i < 130; i++) {
+    g.strokeStyle = `rgba(${40 + Math.random() * 60},${26 + Math.random() * 34},14,0.35)`;
+    g.lineWidth = 1 + Math.random() * 2;
+    const y = Math.random() * 128;
+    g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(300, y + 4, 700, y - 4, 1024, y); g.stroke();
+  }
+  g.fillStyle = '#d4a017';
+  g.fillRect(0, 0, 1024, 7);
+  g.fillRect(0, 121, 1024, 7);
+  g.font = 'bold 58px Georgia, serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillStyle = '#ffffff';
-  g.fillText(text, 512, 66);
+  g.fillStyle = 'rgba(0,0,0,0.45)';
+  g.fillText(text, 514, 68);
+  g.fillStyle = '#f5e6c8';
+  g.fillText(text, 512, 65);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
-}
-
-// Building facade with windows; returns { map, emissiveMap }.
-function makeBuildingTextures(rand) {
-  const c = document.createElement('canvas');
-  c.width = 128; c.height = 256;
-  const g = c.getContext('2d');
-  g.fillStyle = '#9aa5b1';
-  g.fillRect(0, 0, 128, 256);
-  const e = document.createElement('canvas');
-  e.width = 128; e.height = 256;
-  const ge = e.getContext('2d');
-  ge.fillStyle = '#000000';
-  ge.fillRect(0, 0, 128, 256);
-  for (let y = 10; y < 246; y += 18) {
-    for (let x = 8; x < 118; x += 16) {
-      const lit = rand() < 0.45;
-      g.fillStyle = lit ? '#ffe9a3' : '#2c3542';
-      g.fillRect(x, y, 10, 12);
-      if (lit) {
-        ge.fillStyle = rand() < 0.5 ? '#ffca6a' : '#bfe9ff';
-        ge.fillRect(x, y, 10, 12);
-      }
-    }
-  }
-  const map = new THREE.CanvasTexture(c);
-  map.colorSpace = THREE.SRGBColorSpace;
-  const emissiveMap = new THREE.CanvasTexture(e);
-  emissiveMap.colorSpace = THREE.SRGBColorSpace;
-  return { map, emissiveMap };
 }
 
 // Ribbon geometry along the spline between two lateral offsets.
@@ -158,25 +149,56 @@ function hashString(str) {
   return h >>> 0;
 }
 
-// Night variants of the world environment.
-function environmentFor(world, night, weather) {
-  const env = {
-    sky: world.sky, fog: world.fog, fogNear: world.fogNear, fogFar: world.fogFar,
-    sunColor: world.sunColor, sunIntensity: world.sunIntensity,
-    ambientIntensity: world.ambientIntensity, night: !!night, weather: weather || null
-  };
-  if (night) {
-    env.sky = world.theme === 'snow' ? 0x0d1b33 : world.theme === 'desert' ? 0x1a1230 : 0x0a1026;
-    env.fog = env.sky;
-    env.fogNear = 120;
-    env.fogFar = 520;
-    env.sunColor = 0x9db8ff;      // moonlight
-    env.sunIntensity = 0.85;
-    env.ambientIntensity = 0.42;
+// Time-of-day + weather environment presets.
+// mood: 'sunrise' | 'noon' | 'sunset' | 'night'
+const MOODS = {
+  sunrise: {
+    skyTop: 0x7fb2dd, skyHorizon: 0xffd9a0, fog: 0xf2d8ae, fogNear: 130, fogFar: 640,
+    sunColor: 0xffc98a, sunIntensity: 2.3, sunDir: [0.85, 0.32, 0.35],
+    ambientIntensity: 0.62, hemiSky: 0xbfd9ee, hemiGround: 0x8a7a52, cloudTint: 0xffe3c2
+  },
+  noon: {
+    skyTop: 0x4f9fd8, skyHorizon: 0xcfe8f2, fog: 0xd6e9ee, fogNear: 190, fogFar: 820,
+    sunColor: 0xfff3da, sunIntensity: 2.9, sunDir: [0.45, 1.0, 0.3],
+    ambientIntensity: 0.78, hemiSky: 0xcfe8ff, hemiGround: 0x7d8f5a, cloudTint: 0xffffff
+  },
+  sunset: {
+    skyTop: 0x5a6fb8, skyHorizon: 0xffa95e, fog: 0xf0bd8a, fogNear: 120, fogFar: 600,
+    sunColor: 0xff9a4d, sunIntensity: 2.2, sunDir: [-0.85, 0.26, 0.4],
+    ambientIntensity: 0.58, hemiSky: 0xa8b6e0, hemiGround: 0x7a5c3e, cloudTint: 0xffc9a3
+  },
+  night: {
+    skyTop: 0x0b1530, skyHorizon: 0x27355c, fog: 0x16223f, fogNear: 90, fogFar: 480,
+    sunColor: 0x9db8ff, sunIntensity: 0.8, sunDir: [-0.4, 0.8, -0.3],
+    ambientIntensity: 0.4, hemiSky: 0x5a74b8, hemiGround: 0x2c3626, cloudTint: 0x8fa3cc
   }
-  if (weather === 'sandstorm') { env.fog = 0xd9a45b; env.fogNear = 40; env.fogFar = 300; }
-  if (weather === 'snow') { env.fogNear = Math.min(env.fogNear, 90); env.fogFar = Math.min(env.fogFar, 420); }
-  if (weather === 'rain') { env.fogNear = Math.min(env.fogNear, 110); env.fogFar = Math.min(env.fogFar, 480); }
+};
+
+function environmentFor(world, night, weather, mood) {
+  const m = MOODS[night ? 'night' : (mood || 'sunset')] || MOODS.sunset;
+  const env = {
+    ...m, mood: night ? 'night' : (mood || 'sunset'),
+    sky: m.skyHorizon, ground: world.ground,
+    night: !!night, weather: weather || null
+  };
+  if (weather === 'rain') {
+    env.skyTop = 0x5d7186; env.skyHorizon = 0x9db2c0; env.fog = 0x93a9b8;
+    env.fogNear = 70; env.fogFar = 420; env.sunIntensity *= 0.45;
+    env.ambientIntensity *= 0.85; env.cloudTint = 0x9fb2c2;
+  }
+  if (weather === 'sandstorm') { // hot dust wind over the char
+    env.skyTop = 0xc99a5b; env.skyHorizon = 0xe8c48d; env.fog = 0xdbb47e;
+    env.fogNear = 45; env.fogFar = 320; env.sunIntensity *= 0.7;
+  }
+  if (weather === 'snow') {
+    env.skyTop = 0xa9c4de; env.skyHorizon = 0xe6eef6; env.fog = 0xdce8f2;
+    env.fogNear = 80; env.fogFar = 440;
+  }
+  if (world.theme === 'snow' && !night) {
+    // Winter village: pale light, misty.
+    env.fogNear = Math.min(env.fogNear, 110);
+    env.fogFar = Math.min(env.fogFar, 560);
+  }
   return env;
 }
 
@@ -190,7 +212,7 @@ export function buildTrack(world, layout, options = {}) {
   const group = new THREE.Group();
   const seed = hashString(world.id + layout.name + (reverse ? 'R' : ''));
   const rand = mulberry32(seed);
-  const env = environmentFor(world, night, options.weather);
+  const env = environmentFor(world, night, options.weather, options.mood);
 
   // --- Spline (reverse flips direction, start stays put) ---
   let pts = layout.points;
@@ -210,9 +232,13 @@ export function buildTrack(world, layout, options = {}) {
   }
   const halfW = layout.width / 2;
 
+  // --- Sky dome ---
+  const sunDirVec = new THREE.Vector3(...env.sunDir).normalize();
+  group.add(makeSkyDome(env.skyTop, env.skyHorizon, sunDirVec, env.sunColor));
+
   // --- Ground ---
   const groundColor = night
-    ? new THREE.Color(world.ground).multiplyScalar(0.32).getHex()
+    ? new THREE.Color(world.ground).multiplyScalar(0.38).getHex()
     : world.ground;
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(1500, 1500),
@@ -226,7 +252,7 @@ export function buildTrack(world, layout, options = {}) {
   // --- Road + curbs ---
   const road = new THREE.Mesh(
     buildRibbon(samples, -halfW, halfW, 0.0, 14),
-    new THREE.MeshStandardMaterial({ map: makeRoadTexture(world.road, night), roughness: night ? 0.55 : 0.94, metalness: night ? 0.15 : 0 })
+    new THREE.MeshStandardMaterial({ map: makeRoadTexture(world.road, night), roughness: options.weather === 'rain' ? 0.45 : 0.96, metalness: 0 })
   );
   road.receiveShadow = true;
   group.add(road);
@@ -248,10 +274,7 @@ export function buildTrack(world, layout, options = {}) {
   group.add(startLine);
 
   const gantry = new THREE.Group();
-  const postMat = new THREE.MeshStandardMaterial({
-    color: 0x2b2f36, roughness: 0.5, metalness: 0.7,
-    emissive: night ? 0x00e5ff : 0x000000, emissiveIntensity: night ? 0.35 : 0
-  });
+  const postMat = new THREE.MeshStandardMaterial({ color: VILLAGE.bamboo, roughness: 0.8 });
   for (const side of [-1, 1]) {
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 7.5, 10), postMat);
     post.position.set(
@@ -260,14 +283,14 @@ export function buildTrack(world, layout, options = {}) {
     post.castShadow = true;
     gantry.add(post);
   }
-  const bannerTex = makeBannerTexture('🏁  TURBO RACING  🏁', night);
+  const bannerTex = makeBannerTexture('🌴 GOLDEN VILLAGE RACING 🌴', night);
   const banner = new THREE.Mesh(
     new THREE.BoxGeometry(layout.width + 3.6, 1.5, 0.3),
     new THREE.MeshStandardMaterial({
       map: bannerTex, roughness: 0.5,
       emissive: night ? 0xffffff : 0x000000,
       emissiveMap: night ? bannerTex : null,
-      emissiveIntensity: night ? 0.85 : 0
+      emissiveIntensity: night ? 0.55 : 0
     })
   );
   banner.position.set(start.pos.x, 6.9, start.pos.z);
@@ -280,15 +303,15 @@ export function buildTrack(world, layout, options = {}) {
   const barrierOffset = halfW + 1.7;
   const segLen = 11;
   const segCount = Math.floor(length / segLen);
-  const barrierGeo = new THREE.BoxGeometry(0.7, 0.95, segLen + 0.6);
+  const barrierGeo = new THREE.BoxGeometry(0.55, 0.95, segLen + 0.6);
   const barrierMat = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.15 });
   const barriersMesh = new THREE.InstancedMesh(barrierGeo, barrierMat, segCount * 2);
   barriersMesh.castShadow = quality !== 'low';
   barriersMesh.receiveShadow = true;
   const barriers = [];
   const dummy = new THREE.Object3D();
-  const red = new THREE.Color(night ? 0xff2e63 : 0xd7263d);
-  const white = new THREE.Color(0xf2f2f2);
+  const red = new THREE.Color(VILLAGE.bamboo);
+  const white = new THREE.Color(VILLAGE.woodLight);
   let bi = 0;
   for (let i = 0; i < segCount; i++) {
     const u = (i + 0.5) / segCount;
@@ -318,7 +341,7 @@ export function buildTrack(world, layout, options = {}) {
 
   // --- Scenery ---
   const sceneryCount = quality === 'low' ? 90 : quality === 'medium' ? 160 : 240;
-  buildScenery(group, world, samples, halfW, sceneryCount, rand, quality, night);
+  const envUpdaters = buildScenery(group, world, samples, halfW, sceneryCount, rand, quality, night, env, curve, length);
 
   // --- Grid slots (6 cars, two abreast, behind start) ---
   const gridSlots = [];
@@ -377,11 +400,18 @@ export function buildTrack(world, layout, options = {}) {
     return Math.acos(THREE.MathUtils.clamp(t1.dot(t2), -1, 1));
   }
 
+  let envTime = 0;
+  function updateEnvironment(dt) {
+    envTime += dt;
+    WIND.value = envTime;
+    for (const update of envUpdaters) update(envTime, dt);
+  }
+
   return {
     group, curve, length, samples, barriers, gridSlots,
     halfWidth: halfW, getProgress, pointAt, curvatureAhead,
     coinPlacements, gemPlacements, environment: env,
-    world, layout, night, reverse
+    world, layout, night, reverse, updateEnvironment
   };
 }
 
@@ -452,10 +482,14 @@ function placeCollectibles(curve, length, halfW, samples, rand) {
 }
 
 // ------------------------------------------------------------
-// Themed scenery, instanced, kept clear of the road.
+// Golden Village scenery: palms, banana/mango trees, bamboo,
+// thatched huts, rice paddies, a river with boats and a wooden
+// bridge, lanterns, birds, butterflies and falling leaves.
+// Returns a list of per-frame updater functions.
 // ------------------------------------------------------------
-function buildScenery(group, world, samples, halfW, count, rand, quality, night) {
-  const theme = world.theme;
+function buildScenery(group, world, samples, halfW, count, rand, quality, night, env, curve, length) {
+  const updaters = [];
+  const theme = world.theme; // city = lush village, desert = river char, snow = winter village
 
   function farFromRoad(x, z, margin) {
     const minD = halfW + margin;
@@ -467,201 +501,213 @@ function buildScenery(group, world, samples, halfW, count, rand, quality, night)
     }
     return true;
   }
-  function scatter(marginMin, marginMax) {
-    for (let attempt = 0; attempt < 24; attempt++) {
+  // Scatter beside the road at a lateral distance band.
+  function scatter(marginMin, marginMax, extraCheck) {
+    for (let tries = 0; tries < 14; tries++) {
       const s = samples[Math.floor(rand() * samples.length)];
       const side = rand() < 0.5 ? -1 : 1;
       const dist = halfW + marginMin + rand() * (marginMax - marginMin);
       const x = s.pos.x + s.normal.x * side * dist + (rand() - 0.5) * 14;
       const z = s.pos.z + s.normal.z * side * dist + (rand() - 0.5) * 14;
-      if (farFromRoad(x, z, marginMin * 0.7)) return { x, z };
+      if (farFromRoad(x, z, marginMin - 1) && (!extraCheck || extraCheck(x, z))) {
+        return { x, z, s: 0.8 + rand() * 0.55, r: rand() * Math.PI * 2 };
+      }
     }
     return null;
   }
-
-  const dummy = new THREE.Object3D();
-  const color = new THREE.Color();
-  const dim = night ? 0.45 : 1;
-
-  if (theme === 'city') {
-    const { map, emissiveMap } = makeBuildingTextures(rand);
-    const geo = new THREE.BoxGeometry(1, 1, 1);
-    geo.translate(0, 0.5, 0);
-    const mat = new THREE.MeshStandardMaterial({
-      map, roughness: 0.85, metalness: 0.1,
-      emissive: 0xffffff, emissiveMap,
-      emissiveIntensity: night ? 1.25 : 0.06
-    });
-    const mesh = new THREE.InstancedMesh(geo, mat, count);
-    mesh.castShadow = quality === 'high' && !night;
-    const palette = [0x8d99ae, 0x6c7a89, 0xa8b2c1, 0x5d6d7e, 0xb8a88f, 0x7f8c9b, 0x95a5b8];
-    let placed = 0;
-    for (let i = 0; i < count; i++) {
-      const p = scatter(16, 95);
-      if (!p) continue;
-      const w = 12 + rand() * 16;
-      const h = 18 + rand() * 55;
-      dummy.position.set(p.x, 0, p.z);
-      dummy.rotation.set(0, rand() * Math.PI, 0);
-      dummy.scale.set(w, h, w);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(placed, dummy.matrix);
-      mesh.setColorAt(placed, color.setHex(palette[Math.floor(rand() * palette.length)]).multiplyScalar(dim + 0.35));
-      placed++;
+  function collect(n, marginMin, marginMax) {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const p = scatter(marginMin, marginMax);
+      if (p) out.push(p);
     }
-    mesh.count = placed;
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    group.add(mesh);
+    return out;
+  }
 
-    // Street lights (brighter at night).
-    const poleGeo = new THREE.CylinderGeometry(0.09, 0.12, 6.4, 6);
-    poleGeo.translate(0, 3.2, 0);
-    const poleMat = new THREE.MeshStandardMaterial({ color: 0x3a3f47, roughness: 0.6, metalness: 0.7 });
-    const lampCount = Math.floor(samples.length / 9);
-    const poles = new THREE.InstancedMesh(poleGeo, poleMat, lampCount);
-    const bulbGeo = new THREE.SphereGeometry(0.3, 8, 8);
-    const bulbMat = new THREE.MeshStandardMaterial({
-      color: 0xfff3c4, emissive: night ? 0x00e5ff : 0xffe9a3,
-      emissiveIntensity: night ? 3.2 : 1.4
-    });
-    const bulbs = new THREE.InstancedMesh(bulbGeo, bulbMat, lampCount);
-    let li = 0;
-    for (let i = 0; i < samples.length && li < lampCount; i += 9) {
-      const s = samples[i];
-      const side = (li % 2 === 0) ? -1 : 1;
-      const x = s.pos.x + s.normal.x * side * (halfW + 3.4);
-      const z = s.pos.z + s.normal.z * side * (halfW + 3.4);
-      dummy.position.set(x, 0, z);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      poles.setMatrixAt(li, dummy.matrix);
-      dummy.position.set(x, 6.5, z);
-      dummy.updateMatrix();
-      bulbs.setMatrixAt(li, dummy.matrix);
-      li++;
-    }
-    poles.count = li;
-    bulbs.count = li;
-    poles.instanceMatrix.needsUpdate = true;
-    bulbs.instanceMatrix.needsUpdate = true;
-    group.add(poles, bulbs);
-  } else if (theme === 'desert') {
-    const trunkGeo = new THREE.CylinderGeometry(0.32, 0.4, 3.2, 8);
-    trunkGeo.translate(0, 1.6, 0);
-    const cactusMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(0x2e7d46).multiplyScalar(dim + 0.3).getHex(), roughness: 0.9
-    });
-    const cacti = new THREE.InstancedMesh(trunkGeo, cactusMat, count);
-    cacti.castShadow = quality !== 'low' && !night;
-    let placed = 0;
-    for (let i = 0; i < count; i++) {
-      const p = scatter(7, 80);
-      if (!p) continue;
-      const s = 0.7 + rand() * 1.1;
-      dummy.position.set(p.x, 0, p.z);
-      dummy.rotation.set(0, rand() * Math.PI * 2, 0);
-      dummy.scale.set(s, s, s);
-      dummy.updateMatrix();
-      cacti.setMatrixAt(placed, dummy.matrix);
-      placed++;
-    }
-    cacti.count = placed;
-    cacti.instanceMatrix.needsUpdate = true;
-    group.add(cacti);
+  const density = quality === 'low' ? 0.55 : quality === 'medium' ? 0.85 : 1.25;
 
-    const rockGeo = new THREE.DodecahedronGeometry(1, 0);
-    const rockMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(0xa9713f).multiplyScalar(dim + 0.3).getHex(),
-      roughness: 1, flatShading: true
-    });
-    const rocks = new THREE.InstancedMesh(rockGeo, rockMat, Math.floor(count * 0.7));
-    rocks.castShadow = quality !== 'low' && !night;
-    placed = 0;
-    for (let i = 0; i < Math.floor(count * 0.7); i++) {
-      const p = scatter(6, 70);
-      if (!p) continue;
-      const s = 0.6 + rand() * 2.4;
-      dummy.position.set(p.x, s * 0.35, p.z);
-      dummy.rotation.set(rand() * 3, rand() * 3, rand() * 3);
-      dummy.scale.set(s, s * 0.75, s);
-      dummy.updateMatrix();
-      rocks.setMatrixAt(placed, dummy.matrix);
-      placed++;
-    }
-    rocks.count = placed;
-    rocks.instanceMatrix.needsUpdate = true;
-    group.add(rocks);
+  // --- Trees ---
+  const palmCount = Math.round((theme === 'snow' ? 26 : 62) * density);
+  addPalms(group, collect(palmCount, 6, 68), rand);
+  addBananaTrees(group, collect(Math.round((theme === 'snow' ? 10 : 34) * density), 5, 46), rand);
+  addMangoTrees(group, collect(Math.round(30 * density), 8, 72), rand,
+    theme === 'snow' ? 0x4a6b4f : VILLAGE.leaf);
+  addBamboo(group, collect(Math.round(20 * density), 6, 52), rand);
+  addGrassTufts(group, collect(Math.round(150 * density), 3.5, 40), rand,
+    theme === 'desert' ? 0x8fae4c : theme === 'snow' ? 0x9db8a4 : 0x4e8f3a);
+  addFlowers(group, collect(Math.round(90 * density), 3.5, 26), rand);
 
-    const mesaMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(0xb5651d).multiplyScalar(dim + 0.25).getHex(),
-      roughness: 1, flatShading: true
-    });
-    for (let i = 0; i < 9; i++) {
-      const angle = (i / 9) * Math.PI * 2 + rand() * 0.4;
-      const dist = 430 + rand() * 160;
-      const mesa = new THREE.Mesh(
-        new THREE.CylinderGeometry(55 + rand() * 45, 85 + rand() * 55, 42 + rand() * 38, 7), mesaMat);
-      mesa.position.set(Math.cos(angle) * dist, 16, Math.sin(angle) * dist);
-      group.add(mesa);
+  // --- Thatched huts (a small village cluster + singles) ---
+  const hutCount = quality === 'low' ? 7 : 12;
+  const wallColors = [0xcbb59a, 0xd8c39a, 0xbfae8f, 0xe0d0ae];
+  for (let i = 0; i < hutCount; i++) {
+    const p = scatter(14, 58);
+    if (!p) continue;
+    const hut = makeHut(rand, wallColors[i % wallColors.length]);
+    hut.position.set(p.x, 0, p.z);
+    hut.rotation.y = p.r;
+    hut.scale.setScalar(0.95 + rand() * 0.5);
+    group.add(hut);
+    // Flower garden by the door
+    const garden = [];
+    for (let f = 0; f < 8; f++) {
+      garden.push({
+        x: p.x + (rand() - 0.5) * 7, z: p.z + (rand() - 0.5) * 7,
+        s: 0.9 + rand() * 0.8, r: rand() * 3
+      });
     }
-  } else if (theme === 'snow') {
-    const trunkGeo = new THREE.CylinderGeometry(0.16, 0.24, 1.4, 6);
-    trunkGeo.translate(0, 0.7, 0);
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5b3a24, roughness: 1 });
-    const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, count);
-    const coneGeo = new THREE.ConeGeometry(1.5, 4.6, 8);
-    coneGeo.translate(0, 3.4, 0);
-    const pineMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(0x1e5c3f).multiplyScalar(dim + 0.35).getHex(), roughness: 0.95
-    });
-    const pines = new THREE.InstancedMesh(coneGeo, pineMat, count);
-    pines.castShadow = quality !== 'low' && !night;
-    const snowCapGeo = new THREE.ConeGeometry(0.85, 1.7, 8);
-    snowCapGeo.translate(0, 5.15, 0);
-    const snowMat = new THREE.MeshStandardMaterial({
-      color: night ? 0xaFC4e0 : 0xffffff, roughness: 0.9
-    });
-    const caps = new THREE.InstancedMesh(snowCapGeo, snowMat, count);
-    let placed = 0;
-    for (let i = 0; i < count; i++) {
-      const p = scatter(7, 85);
-      if (!p) continue;
-      const s = 0.8 + rand() * 1.3;
-      dummy.position.set(p.x, 0, p.z);
-      dummy.rotation.set(0, rand() * Math.PI * 2, 0);
-      dummy.scale.set(s, s, s);
-      dummy.updateMatrix();
-      trunks.setMatrixAt(placed, dummy.matrix);
-      pines.setMatrixAt(placed, dummy.matrix);
-      caps.setMatrixAt(placed, dummy.matrix);
-      placed++;
-    }
-    trunks.count = pines.count = caps.count = placed;
-    trunks.instanceMatrix.needsUpdate = true;
-    pines.instanceMatrix.needsUpdate = true;
-    caps.instanceMatrix.needsUpdate = true;
-    group.add(trunks, pines, caps);
+    addFlowers(group, garden, rand);
+  }
 
-    const mountMat = new THREE.MeshStandardMaterial({
-      color: night ? 0x8fa8c8 : 0xdfeaf5, roughness: 1, flatShading: true
+  // --- Rice paddies (green / golden rectangles with water sheen) ---
+  const paddyColors = theme === 'snow'
+    ? [0xb9c9b4, 0xcdd8c2]
+    : [0x6fae3f, 0x8fc44a, 0xd9b84a, 0x5d9c46];
+  const paddyCount = quality === 'low' ? 8 : 14;
+  for (let i = 0; i < paddyCount; i++) {
+    const p = scatter(20, 85);
+    if (!p) continue;
+    const w = 24 + rand() * 22, d = 16 + rand() * 16;
+    const paddy = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, d),
+      new THREE.MeshStandardMaterial({
+        color: paddyColors[Math.floor(rand() * paddyColors.length)],
+        roughness: 0.32, metalness: 0.08
+      }));
+    paddy.rotation.x = -Math.PI / 2;
+    paddy.rotation.z = Math.round(p.r / (Math.PI / 4)) * (Math.PI / 4);
+    paddy.position.set(p.x, -0.02, p.z);
+    paddy.receiveShadow = true;
+    group.add(paddy);
+  }
+
+  // --- River running alongside part of the circuit ---
+  const riverSide = rand() < 0.5 ? 1 : -1;
+  const water = makeWaterMaterial(
+    night ? 0x14425c : 0x1f6f8b,
+    night ? 0x2a5d7d : 0x53b3c9);
+  const river = new THREE.Mesh(
+    buildRibbon(samples, riverSide * (halfW + 20), riverSide * (halfW + 58), -0.28, 30),
+    water.material);
+  group.add(river);
+  updaters.push((t) => water.update(t));
+  // Sandy banks
+  const bankMat = new THREE.MeshStandardMaterial({ color: VILLAGE.sand, roughness: 1 });
+  const bank = new THREE.Mesh(
+    buildRibbon(samples, riverSide * (halfW + 15), riverSide * (halfW + 21), -0.12, 30), bankMat);
+  bank.receiveShadow = true;
+  group.add(bank);
+
+  // Reeds + lily pads along the river
+  const reeds = [], lilies = [];
+  const reedCount = Math.round(90 * density);
+  for (let i = 0; i < reedCount; i++) {
+    const s = samples[Math.floor(rand() * samples.length)];
+    const dist = halfW + 20 + rand() * 5;
+    reeds.push({
+      x: s.pos.x + s.normal.x * riverSide * dist,
+      z: s.pos.z + s.normal.z * riverSide * dist,
+      s: 0.8 + rand() * 0.7, r: rand() * 3
     });
-    const rockMat = new THREE.MeshStandardMaterial({
-      color: night ? 0x3d4c63 : 0x7d8ea3, roughness: 1, flatShading: true
-    });
-    for (let i = 0; i < 11; i++) {
-      const angle = (i / 11) * Math.PI * 2 + rand() * 0.35;
-      const dist = 420 + rand() * 170;
-      const h = 95 + rand() * 95;
-      const mount = new THREE.Mesh(new THREE.ConeGeometry(95 + rand() * 70, h, 6), rockMat);
-      mount.position.set(Math.cos(angle) * dist, h / 2 - 4, Math.sin(angle) * dist);
-      mount.rotation.y = rand() * Math.PI;
-      group.add(mount);
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(38 + rand() * 22, h * 0.42, 6), mountMat);
-      cap.position.set(mount.position.x, h - h * 0.21 - 4, mount.position.z);
-      cap.rotation.y = mount.rotation.y;
-      group.add(cap);
+    if (i % 2 === 0) {
+      const lilyDist = halfW + 26 + rand() * 24;
+      lilies.push({
+        x: s.pos.x + s.normal.x * riverSide * lilyDist,
+        z: s.pos.z + s.normal.z * riverSide * lilyDist,
+        s: 0.7 + rand() * 0.9, r: rand() * 3
+      });
     }
   }
+  addReeds(group, reeds, rand);
+  addLilyPads(group, lilies, rand);
+
+  // Boats bobbing on the river
+  const boats = [];
+  const boatCount = quality === 'low' ? 2 : 4;
+  for (let i = 0; i < boatCount; i++) {
+    const u = (i + 0.5) / boatCount + rand() * 0.08;
+    const pos = curve.getPointAt(u % 1);
+    const tangent = curve.getTangentAt(u % 1).normalize();
+    const normal = new THREE.Vector3(tangent.z, 0, -tangent.x).normalize();
+    const dist = halfW + 34 + rand() * 14;
+    const boat = makeBoat(rand);
+    boat.position.set(
+      pos.x + normal.x * riverSide * dist, -0.22,
+      pos.z + normal.z * riverSide * dist);
+    boat.rotation.y = Math.atan2(tangent.x, tangent.z) + (rand() - 0.5) * 0.7;
+    group.add(boat);
+    boats.push({ boat, phase: rand() * Math.PI * 2, baseY: -0.22 });
+  }
+  updaters.push((t) => {
+    for (const b of boats) {
+      b.boat.position.y = b.baseY + Math.sin(t * 0.9 + b.phase) * 0.09;
+      b.boat.rotation.z = Math.sin(t * 0.7 + b.phase) * 0.035;
+      b.boat.rotation.x = Math.cos(t * 0.55 + b.phase) * 0.02;
+    }
+  });
+
+  // Wooden bridge over the river near the start
+  {
+    const s = samples[Math.floor(samples.length * 0.12)];
+    const bridge = makeBridge(30);
+    const dist = halfW + 38;
+    bridge.position.set(
+      s.pos.x + s.normal.x * riverSide * dist, 0.1,
+      s.pos.z + s.normal.z * riverSide * dist);
+    bridge.rotation.y = Math.atan2(s.normal.x, s.normal.z) * riverSide;
+    group.add(bridge);
+  }
+
+  // --- Lanterns along the road (lit at dusk/night) ---
+  const lanternPlacements = [];
+  const lanternEvery = Math.max(8, Math.floor(samples.length / 26));
+  for (let i = 0; i < samples.length; i += lanternEvery) {
+    const s = samples[i];
+    const side = (i / lanternEvery) % 2 === 0 ? 1 : -1;
+    lanternPlacements.push({
+      x: s.pos.x + s.normal.x * side * (halfW + 3.4),
+      z: s.pos.z + s.normal.z * side * (halfW + 3.4),
+      s: 1, r: 0
+    });
+  }
+  const lit = night || env.mood === 'sunset' || env.mood === 'sunrise';
+  const lampMat = addLanterns(group, lanternPlacements, lit);
+  if (lit && lampMat) {
+    updaters.push((t) => {
+      lampMat.emissiveIntensity = 2.3 + Math.sin(t * 7.3) * 0.25 + Math.sin(t * 13.7) * 0.15;
+    });
+  }
+
+  // --- Distant hills / winter mounds ---
+  const hillColor = theme === 'snow' ? 0xdfe9f2 : theme === 'desert' ? 0xd9b47e : 0x5d8a52;
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + rand() * 0.4;
+    const dist = 430 + rand() * 190;
+    const hill = new THREE.Mesh(
+      new THREE.ConeGeometry(130 + rand() * 110, 42 + rand() * 46, 7),
+      new THREE.MeshStandardMaterial({ color: hillColor, roughness: 1, flatShading: true }));
+    hill.position.set(Math.cos(a) * dist, 0, Math.sin(a) * dist);
+    group.add(hill);
+  }
+
+  // --- Living atmosphere ---
+  if (!night && env.weather !== 'rain') {
+    const birds = makeBirds(quality === 'low' ? 5 : 9, rand, 150, 46);
+    group.add(birds.group);
+    updaters.push((t) => birds.update(t));
+    const flies = makeButterflies(quality === 'low' ? 4 : 8, rand, 130);
+    group.add(flies.group);
+    updaters.push((t) => flies.update(t));
+  }
+  if (quality !== 'low') {
+    const leaves = makeFallingLeaves(110, rand, 260,
+      theme === 'snow' ? 0xc9d6c2 : 0x8fae4c);
+    group.add(leaves.group);
+    updaters.push((t, dt) => leaves.update(t, dt));
+  }
+  const clouds = makeClouds(quality === 'low' ? 6 : 11, rand, env.cloudTint);
+  group.add(clouds.group);
+  updaters.push((t, dt) => clouds.update(t, dt));
+
+  return updaters;
 }

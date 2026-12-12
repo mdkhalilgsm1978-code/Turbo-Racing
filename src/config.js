@@ -4,7 +4,7 @@
 // achievements and tuning constants live here.
 // ============================================================
 
-export const GAME_VERSION = '2.0.1';
+export const GAME_VERSION = '3.0.0';
 export const GITHUB_REPO = 'mdkhalilgsm1978-code/Turbo-Racing';
 
 // ------------------------------------------------------------
@@ -13,40 +13,40 @@ export const GITHUB_REPO = 'mdkhalilgsm1978-code/Turbo-Racing';
 // ------------------------------------------------------------
 export const CARS = [
   {
-    id: 'spark', name: 'Spark Hatch', tier: 1, price: 0, bodyStyle: 'hatch',
-    description: 'Friendly starter hatchback. Slow but super stable.',
+    id: 'spark', name: 'Gramer Bondhu', tier: 1, price: 0, bodyStyle: 'hatch',
+    description: 'Friendly 1920s tourer. Slow but super stable on dirt roads.',
     physics: { topSpeed: 40, enginePower: 8200, brakePower: 13500, reverseSpeed: 11, grip: 10.2, steerRate: 2.3, mass: 900, nitroPower: 6200 },
-    colors: [0x00c2ff, 0xffcf3f, 0xff4d6d]
+    colors: [0x2f5d3a, 0x9c3b2e, 0x31517d]
   },
   {
-    id: 'falcon', name: 'Falcon GT', tier: 2, price: 800, bodyStyle: 'sport',
-    description: 'Balanced sports coupe. Easy to drive, forgiving in corners.',
+    id: 'falcon', name: 'Shonar Sedan', tier: 2, price: 800, bodyStyle: 'sport',
+    description: '1950s family sedan. Easy to drive, forgiving in corners.',
     physics: { topSpeed: 46, enginePower: 10000, brakePower: 15000, reverseSpeed: 12, grip: 9.5, steerRate: 2.35, mass: 950, nitroPower: 7500 },
-    colors: [0xd7263d, 0x1b6fd1, 0xf5b301]
+    colors: [0x9c3b2e, 0x2e5d8a, 0xd4a017]
   },
   {
-    id: 'viper', name: 'Viper R', tier: 3, price: 2000, bodyStyle: 'muscle',
-    description: 'Muscle power. Fast and sharp, but the rear loves to slide.',
+    id: 'viper', name: 'Charer Jeep', tier: 3, price: 2000, bodyStyle: 'muscle',
+    description: 'Rugged classic jeep. Fast, and the rear loves to slide on dirt.',
     physics: { topSpeed: 54, enginePower: 12200, brakePower: 16500, reverseSpeed: 13, grip: 7.6, steerRate: 2.55, mass: 1020, nitroPower: 9200 },
-    colors: [0x2ecc40, 0x23232e, 0xe85d04]
+    colors: [0x556b2f, 0xb08d4f, 0x6e4a2f]
   },
   {
-    id: 'phantom', name: 'Phantom S', tier: 4, price: 4500, bodyStyle: 'coupe',
-    description: 'Sleek grand tourer with huge grip and calm high-speed manners.',
+    id: 'phantom', name: 'Nodir Convertible', tier: 4, price: 4500, bodyStyle: 'coupe',
+    description: 'Open-top river cruiser with huge grip and calm manners.',
     physics: { topSpeed: 58, enginePower: 13300, brakePower: 18200, reverseSpeed: 13, grip: 10.4, steerRate: 2.6, mass: 980, nitroPower: 10400 },
-    colors: [0x8e9aaf, 0x0f4c5c, 0x9a031e]
+    colors: [0x7d9db5, 0x14535c, 0x7a1f2b]
   },
   {
-    id: 'titan', name: 'Titan X', tier: 5, price: 8000, bodyStyle: 'hyper',
-    description: 'Top-tier hypercar. Brutal acceleration, huge top speed.',
+    id: 'titan', name: 'Raja Coupe', tier: 5, price: 8000, bodyStyle: 'hyper',
+    description: 'Grand vintage coupe. Brutal acceleration, huge top speed.',
     physics: { topSpeed: 63, enginePower: 14200, brakePower: 19000, reverseSpeed: 14, grip: 8.6, steerRate: 2.7, mass: 900, nitroPower: 11500 },
-    colors: [0xf4f6f8, 0x5a189a, 0x151515]
+    colors: [0xf0e6cc, 0x4a2d5c, 0x22201e]
   },
   {
-    id: 'aurora', name: 'Aurora One', tier: 6, price: 15000, bodyStyle: 'hyper2',
-    description: 'The ultimate machine. Electric fury, 250+ km/h, razor handling.',
+    id: 'aurora', name: 'Tufan Pickup', tier: 6, price: 15000, bodyStyle: 'hyper2',
+    description: 'The ultimate village machine. Storm-fast with razor handling.',
     physics: { topSpeed: 70, enginePower: 16200, brakePower: 21500, reverseSpeed: 15, grip: 9.8, steerRate: 2.85, mass: 860, nitroPower: 13800 },
-    colors: [0x00f5d4, 0xf15bb5, 0xfee440]
+    colors: [0x2e7d6b, 0xc25e7a, 0xd9a441]
   }
 ];
 
@@ -113,39 +113,39 @@ export function statNumbers(physics) {
 // any car); the chosen option is stored per car.
 // ------------------------------------------------------------
 export const PAINTS = [
-  { id: 'stock',    name: 'Stock',        price: 0,    color: null },
-  { id: 'cyan',     name: 'Neon Cyan',    price: 200,  color: 0x00e5ff, emissive: 0x003a44 },
-  { id: 'magenta',  name: 'Magenta Pop',  price: 200,  color: 0xff2e97, emissive: 0x3d0a24 },
-  { id: 'orange',   name: 'Solar Orange', price: 200,  color: 0xff7b00 },
-  { id: 'lime',     name: 'Acid Lime',    price: 300,  color: 0xa6ff00, emissive: 0x223300 },
-  { id: 'purple',   name: 'Royal Purple', price: 300,  color: 0x7b2ff7 },
-  { id: 'gold',     name: '24K Gold',     price: 800,  color: 0xd4af37, metalness: 0.95, roughness: 0.25 },
-  { id: 'chrome',   name: 'Liquid Chrome',price: 1000, color: 0xe8ecef, metalness: 1.0, roughness: 0.08 },
-  { id: 'carbon',   name: 'Stealth Carbon',price: 600, color: 0x111418, metalness: 0.6, roughness: 0.4 },
-  { id: 'pink',     name: 'Bubblegum',    price: 250,  color: 0xff8fab },
-  { id: 'teal',     name: 'Deep Teal',    price: 250,  color: 0x008080 },
-  { id: 'white',    name: 'Pearl White',  price: 350,  color: 0xf8f9fa, metalness: 0.4, roughness: 0.3 }
+  { id: 'stock',    name: 'Original Paint', price: 0,    color: null },
+  { id: 'cyan',     name: 'Faded Teal',     price: 200,  color: 0x4f8f8b },
+  { id: 'magenta',  name: 'Brick Red',      price: 200,  color: 0x9c3b2e },
+  { id: 'orange',   name: 'Marigold',       price: 200,  color: 0xd98a2b },
+  { id: 'lime',     name: 'Paddy Green',    price: 300,  color: 0x5d8a42 },
+  { id: 'purple',   name: 'Jamun Purple',   price: 300,  color: 0x5e3a6e },
+  { id: 'gold',     name: 'Antique Gold',   price: 800,  color: 0xc9a24b, metalness: 0.55, roughness: 0.3 },
+  { id: 'chrome',   name: 'Polished Chrome',price: 1000, color: 0xe8ecef, metalness: 0.9, roughness: 0.12 },
+  { id: 'carbon',   name: 'Charcoal Black', price: 600,  color: 0x22201e, roughness: 0.4 },
+  { id: 'pink',     name: 'Rose Pink',      price: 250,  color: 0xc98a9a },
+  { id: 'teal',     name: 'Deep Teal',      price: 250,  color: 0x14535c },
+  { id: 'white',    name: 'Cream White',    price: 350,  color: 0xf0e6cc, roughness: 0.32 }
 ];
 export const RIMS = [
-  { id: 'stock',  name: 'Stock Rims',  price: 0,    color: 0x2b2f36, spokes: 5 },
-  { id: 'sport',  name: 'Sport Spokes',price: 300,  color: 0xc0c6ce, spokes: 5 },
-  { id: 'chrome', name: 'Chrome Dish', price: 600,  color: 0xf2f4f6, spokes: 3, metalness: 1 },
-  { id: 'neon',   name: 'Neon Rings',  price: 1000, color: 0x00e5ff, spokes: 5, emissive: 0x00e5ff }
+  { id: 'stock',  name: 'Spoked Wheels',  price: 0,    color: 0xc0c6ce, spokes: 10 },
+  { id: 'sport',  name: 'Wire Wheels',    price: 300,  color: 0xe8ecef, spokes: 14 },
+  { id: 'chrome', name: 'Chrome Hubcaps', price: 600,  color: 0xf2f4f6, spokes: 0, metalness: 1 },
+  { id: 'neon',   name: 'Brass Spokes',   price: 1000, color: 0xc9a24b, spokes: 10 }
 ];
 export const NEONS = [
-  { id: 'none',    name: 'No Underglow', price: 0,   color: null },
-  { id: 'cyan',    name: 'Cyan Glow',    price: 500, color: 0x00e5ff },
-  { id: 'magenta', name: 'Magenta Glow', price: 500, color: 0xff2e97 },
-  { id: 'orange',  name: 'Orange Glow',  price: 500, color: 0xff7b00 },
-  { id: 'green',   name: 'Toxic Green',  price: 500, color: 0x39ff14 },
-  { id: 'purple',  name: 'UV Purple',    price: 600, color: 0x9d4edd }
+  { id: 'none',    name: 'No Lantern Glow', price: 0,   color: null },
+  { id: 'cyan',    name: 'Moonlight',       price: 500, color: 0xa8c8e8 },
+  { id: 'magenta', name: 'Rose Lantern',    price: 500, color: 0xe88aa0 },
+  { id: 'orange',  name: 'Oil Lamp',        price: 500, color: 0xffa53c },
+  { id: 'green',   name: 'Firefly',         price: 500, color: 0xb8e986 },
+  { id: 'purple',  name: 'Dusk Violet',     price: 600, color: 0x9a7ec2 }
 ];
 export const SPOILERS = [
-  { id: 'stock',  name: 'Stock Spoiler', price: 0,    style: 'stock' },
-  { id: 'none',   name: 'Clean Rear',    price: 150,  style: 'none' },
-  { id: 'gt',     name: 'GT Wing',       price: 400,  style: 'gt' },
-  { id: 'carbon', name: 'Carbon Wing',   price: 800,  style: 'carbon' },
-  { id: 'double', name: 'Double Wing',   price: 1200, style: 'double' }
+  { id: 'stock',  name: 'Luggage Rack',   price: 0,    style: 'stock' },
+  { id: 'none',   name: 'Clean Rear',     price: 150,  style: 'none' },
+  { id: 'gt',     name: 'Rack + Suitcase',price: 400,  style: 'gt' },
+  { id: 'carbon', name: 'Spare Wheel',    price: 800,  style: 'carbon' },
+  { id: 'double', name: 'Festival Flags', price: 1200, style: 'double' }
 ];
 export const CUSTOM_CATALOGS = { paints: PAINTS, rims: RIMS, neons: NEONS, spoilers: SPOILERS };
 
@@ -155,36 +155,36 @@ export const CUSTOM_CATALOGS = { paints: PAINTS, rims: RIMS, neons: NEONS, spoil
 // ------------------------------------------------------------
 export const WORLDS = [
   {
-    id: 'city', name: 'Neon City', theme: 'city', weather: 'rain',
-    sky: 0x87b5e0, fog: 0xa8c6e4, fogNear: 180, fogFar: 720,
-    ground: 0x3d4451, road: 0x2b2f36, sunColor: 0xfff2d9, sunIntensity: 2.6, ambientIntensity: 0.75,
+    id: 'city', name: 'Shonar Gram', theme: 'city', weather: 'rain',
+    sky: 0xffd9a0, fog: 0xf2d8ae, fogNear: 130, fogFar: 640,
+    ground: 0x5d8a42, road: 0x8a6a48, sunColor: 0xffc98a, sunIntensity: 2.3, ambientIntensity: 0.62,
     layouts: [
-      { name: 'City Circuit', pace: 1.0, width: 16, points: [[0,-150],[70,-148],[120,-120],[128,-60],[96,-18],[110,38],[150,78],[138,132],[80,152],[24,128],[-8,158],[-66,150],[-118,112],[-104,52],[-140,6],[-128,-58],[-78,-92],[-58,-138]] },
-      { name: 'Harbor Loop', pace: 1.28, width: 17, points: [[0,-170],[90,-160],[160,-100],[150,-20],[190,60],[140,140],[50,170],[-40,150],[-120,170],[-180,100],[-150,10],[-190,-70],[-120,-150],[-50,-140]] },
-      { name: 'Downtown Grid', pace: 0.85, width: 15, points: [[0,-130],[60,-128],[104,-96],[84,-44],[118,-6],[92,44],[128,92],[84,138],[20,118],[-24,146],[-88,128],[-112,70],[-78,24],[-116,-28],[-96,-88],[-44,-112]] },
-      { name: 'Skyline Sprint', pace: 0.9, width: 16, points: [[0,-180],[80,-150],[140,-160],[176,-90],[130,-30],[168,40],[120,110],[150,170],[60,196],[-30,164],[-110,190],[-176,120],[-140,40],[-184,-40],[-130,-120],[-60,-140]] }
+      { name: 'Gramer Rasta', pace: 1.0, width: 16, points: [[0,-150],[70,-148],[120,-120],[128,-60],[96,-18],[110,38],[150,78],[138,132],[80,152],[24,128],[-8,158],[-66,150],[-118,112],[-104,52],[-140,6],[-128,-58],[-78,-92],[-58,-138]] },
+      { name: 'Nodir Ghat', pace: 1.28, width: 17, points: [[0,-170],[90,-160],[160,-100],[150,-20],[190,60],[140,140],[50,170],[-40,150],[-120,170],[-180,100],[-150,10],[-190,-70],[-120,-150],[-50,-140]] },
+      { name: 'Bazar Para', pace: 0.85, width: 15, points: [[0,-130],[60,-128],[104,-96],[84,-44],[118,-6],[92,44],[128,92],[84,138],[20,118],[-24,146],[-88,128],[-112,70],[-78,24],[-116,-28],[-96,-88],[-44,-112]] },
+      { name: 'Paka Sarak', pace: 0.9, width: 16, points: [[0,-180],[80,-150],[140,-160],[176,-90],[130,-30],[168,40],[120,110],[150,170],[60,196],[-30,164],[-110,190],[-176,120],[-140,40],[-184,-40],[-130,-120],[-60,-140]] }
     ]
   },
   {
-    id: 'desert', name: 'Desert Dunes', theme: 'desert', weather: 'sandstorm',
-    sky: 0xf6c177, fog: 0xf2c99a, fogNear: 200, fogFar: 820,
-    ground: 0xd9a45b, road: 0x4a4238, sunColor: 0xffe3b3, sunIntensity: 2.9, ambientIntensity: 0.8,
+    id: 'desert', name: 'Nodir Char', theme: 'desert', weather: 'sandstorm',
+    sky: 0xcfe8f2, fog: 0xd6e9ee, fogNear: 190, fogFar: 820,
+    ground: 0xcbb27a, road: 0x96754e, sunColor: 0xfff3da, sunIntensity: 2.9, ambientIntensity: 0.78,
     layouts: [
-      { name: 'Desert Dash', pace: 1.3, width: 18, points: [[0,-190],[95,-178],[168,-120],[182,-38],[128,22],[158,96],[112,168],[28,186],[-42,148],[-96,176],[-168,128],[-150,44],[-196,-18],[-168,-104],[-92,-150]] },
-      { name: 'Canyon Run', pace: 1.02, width: 17, points: [[0,-210],[70,-180],[150,-190],[200,-110],[150,-40],[196,40],[150,130],[180,200],[80,226],[-10,190],[-100,220],[-190,160],[-160,60],[-210,-30],[-160,-130],[-70,-170]] },
-      { name: 'Dune Spiral', pace: 1.1, width: 18, points: [[0,-150],[84,-132],[128,-70],[92,-8],[134,54],[96,124],[24,150],[-52,116],[-118,140],[-156,66],[-116,0],[-158,-72],[-96,-128],[-36,-112]] },
-      { name: 'Oasis Oval', pace: 1.42, width: 19, points: [[0,-200],[110,-186],[190,-110],[196,0],[160,110],[80,186],[-30,200],[-140,150],[-196,50],[-180,-80],[-100,-170]] }
+      { name: 'Charer Math', pace: 1.3, width: 18, points: [[0,-190],[95,-178],[168,-120],[182,-38],[128,22],[158,96],[112,168],[28,186],[-42,148],[-96,176],[-168,128],[-150,44],[-196,-18],[-168,-104],[-92,-150]] },
+      { name: 'Balur Char', pace: 1.02, width: 17, points: [[0,-210],[70,-180],[150,-190],[200,-110],[150,-40],[196,40],[150,130],[180,200],[80,226],[-10,190],[-100,220],[-190,160],[-160,60],[-210,-30],[-160,-130],[-70,-170]] },
+      { name: 'Nodir Bak', pace: 1.1, width: 18, points: [[0,-150],[84,-132],[128,-70],[92,-8],[134,54],[96,124],[24,150],[-52,116],[-118,140],[-156,66],[-116,0],[-158,-72],[-96,-128],[-36,-112]] },
+      { name: 'Nouka Ghat', pace: 1.42, width: 19, points: [[0,-200],[110,-186],[190,-110],[196,0],[160,110],[80,186],[-30,200],[-140,150],[-196,50],[-180,-80],[-100,-170]] }
     ]
   },
   {
-    id: 'snow', name: 'Snowy Mountain', theme: 'snow', weather: 'snow',
-    sky: 0xcfe4f7, fog: 0xdcecf8, fogNear: 150, fogFar: 640,
-    ground: 0xeef4fa, road: 0x39424e, sunColor: 0xffffff, sunIntensity: 2.4, ambientIntensity: 0.9,
+    id: 'snow', name: 'Sheet er Gram', theme: 'snow', weather: 'snow',
+    sky: 0xe6eef6, fog: 0xdce8f2, fogNear: 110, fogFar: 560,
+    ground: 0xaebfa8, road: 0x7d6a52, sunColor: 0xfff0d6, sunIntensity: 2.1, ambientIntensity: 0.72,
     layouts: [
-      { name: 'Snow Peak', pace: 0.95, width: 17, points: [[0,-145],[68,-138],[104,-92],[82,-42],[112,8],[92,64],[134,108],[96,154],[28,142],[-16,168],[-84,146],[-118,92],[-92,36],[-128,-16],[-110,-80],[-56,-108],[-46,-146]] },
-      { name: 'Glacier Pass', pace: 1.02, width: 16, points: [[0,-190],[76,-168],[140,-180],[182,-104],[132,-40],[176,36],[128,116],[162,182],[66,208],[-24,172],[-112,198],[-182,126],[-146,36],[-190,-52],[-132,-140],[-58,-158]] },
-      { name: 'Pine Forest', pace: 0.85, width: 16, points: [[0,-140],[66,-126],[108,-78],[76,-30],[112,22],[88,76],[116,120],[68,158],[8,138],[-44,164],[-104,128],[-124,62],[-88,10],[-124,-52],[-92,-108],[-38,-120]] },
-      { name: 'Aurora Ridge', pace: 1.15, width: 17, points: [[0,-175],[92,-158],[162,-96],[146,-14],[188,66],[132,146],[44,178],[-48,148],[-128,176],[-188,104],[-154,12],[-194,-76],[-122,-156],[-48,-146]] }
+      { name: 'Kuashar Gram', pace: 0.95, width: 17, points: [[0,-145],[68,-138],[104,-92],[82,-42],[112,8],[92,64],[134,108],[96,154],[28,142],[-16,168],[-84,146],[-118,92],[-92,36],[-128,-16],[-110,-80],[-56,-108],[-46,-146]] },
+      { name: 'Sheet er Sokal', pace: 1.02, width: 16, points: [[0,-190],[76,-168],[140,-180],[182,-104],[132,-40],[176,36],[128,116],[162,182],[66,208],[-24,172],[-112,198],[-182,126],[-146,36],[-190,-52],[-132,-140],[-58,-158]] },
+      { name: 'Bansh Bon', pace: 0.85, width: 16, points: [[0,-140],[66,-126],[108,-78],[76,-30],[112,22],[88,76],[116,120],[68,158],[8,138],[-44,164],[-104,128],[-124,62],[-88,10],[-124,-52],[-92,-108],[-38,-120]] },
+      { name: 'Paharer Dhale', pace: 1.15, width: 17, points: [[0,-175],[92,-158],[162,-96],[146,-14],[188,66],[132,146],[44,178],[-48,148],[-128,176],[-188,104],[-154,12],[-194,-76],[-122,-156],[-48,-146]] }
     ]
   }
 ];
@@ -228,6 +228,7 @@ function levelTable() {
         layoutName: world.layouts[p[0]].name,
         reverse: p[1],
         night: p[2],
+        mood: p[2] ? 'night' : ['sunset', 'noon', 'sunrise', 'sunset'][i % 4],
         weather: p[3] ? world.weather : null,
         laps: p[4],
         boss,

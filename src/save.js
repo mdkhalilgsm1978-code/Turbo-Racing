@@ -33,6 +33,7 @@ function defaultSave() {
       spinsDone: 0, drifts: 0, nitroUses: 0
     },
     lastSpinDate: '',
+    profile: { name: 'Player', avatar: '🏁' },
     settings: {
       graphics: 'medium',      // low | medium | high
       musicVolume: 0.5,
@@ -40,7 +41,8 @@ function defaultSave() {
       steering: 'buttons',     // buttons | tilt
       camera: 'chase',         // chase | hood
       vibration: true,
-      difficulty: 'medium'     // easy | medium | hard (scales AI)
+      difficulty: 'medium',    // easy | medium | hard (scales AI)
+      language: 'en'           // en | bn
     }
   };
 }
@@ -81,6 +83,13 @@ function mergeDefaults(parsed) {
   merged.upgrades = parsed.upgrades || {};
   merged.customization = parsed.customization || {};
   merged.achievementsClaimed = parsed.achievementsClaimed || [];
+  merged.profile = { ...d.profile, ...(parsed.profile || {}) };
+  // Retroactive unlock: finishing a level unlocks the next one,
+  // even if it was finished before this rule existed.
+  const finishedLevels = Object.keys(merged.bestTimes).map(Number).filter(n => n >= 1 && n < 30);
+  if (finishedLevels.length) {
+    merged.unlockedLevel = Math.max(merged.unlockedLevel || 1, Math.max(...finishedLevels) + 1);
+  }
   if (!merged.ownedCars || !merged.ownedCars.length) merged.ownedCars = ['spark'];
   return merged;
 }
@@ -139,7 +148,9 @@ export function totalStars() {
   return Object.values(save.stars).reduce((a, b) => a + b, 0);
 }
 // Records a level result; returns { newStars, unlockedNext }.
-export function recordLevelResult(levelId, stars, totalTime) {
+// Finishing the race unlocks the next level (stars are goals,
+// not a gate), and it is saved immediately — no need to tap NEXT.
+export function recordLevelResult(levelId, stars, totalTime, finished = true) {
   const prev = getStars(levelId);
   const best = Math.max(prev, stars);
   save.stars[levelId] = best;
@@ -148,7 +159,7 @@ export function recordLevelResult(levelId, stars, totalTime) {
     if (bt === undefined || totalTime < bt) save.bestTimes[levelId] = totalTime;
   }
   let unlockedNext = false;
-  if (best >= 1 && levelId >= save.unlockedLevel && levelId < 30) {
+  if (finished && levelId >= save.unlockedLevel && levelId < 30) {
     save.unlockedLevel = levelId + 1;
     unlockedNext = true;
   }
@@ -256,4 +267,18 @@ export function updateSettings(patch) {
   save.settings = { ...save.settings, ...patch };
   persist();
   return save.settings;
+}
+
+// ---- player profile ------------------------------------------
+export function getProfile() { return save.profile; }
+export function setProfileName(name) {
+  const clean = String(name || '').trim().slice(0, 16);
+  if (clean) save.profile.name = clean;
+  persist();
+  return save.profile;
+}
+export function setProfileAvatar(avatar) {
+  if (avatar) save.profile.avatar = avatar;
+  persist();
+  return save.profile;
 }

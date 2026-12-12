@@ -257,19 +257,19 @@ html, body {
 .version-chip { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 700; }
 
 /* ---------- Main menu ---------- */
-#screen-menu { display: flex; align-items: center; }
+#screen-menu { display: flex; align-items: center; padding-top: 74px; }
 .menu-left { margin-left: 2vw; }
 .game-title { font-family: 'Russo One', sans-serif; font-style: italic; line-height: 0.92; margin-bottom: 3.2vh; }
 .title-turbo {
-  display: block; font-size: clamp(46px, 11vh, 96px); color: #fff;
+  display: block; font-size: clamp(40px, 9vh, 82px); color: #fff;
   text-shadow: 0 0 8px var(--cyan), 0 0 28px var(--cyan), 0 0 64px rgba(0,229,255,0.55);
 }
 .title-racing {
-  display: block; font-size: clamp(36px, 8.6vh, 74px); color: var(--magenta);
+  display: block; font-size: clamp(32px, 7.2vh, 64px); color: var(--magenta);
   letter-spacing: 0.13em;
   text-shadow: 0 0 8px var(--magenta), 0 0 28px var(--magenta), 0 0 64px rgba(255,46,151,0.5);
 }
-.menu-buttons { display: flex; flex-direction: column; gap: 1.6vh; width: min(330px, 58vw); }
+.menu-buttons { display: flex; flex-direction: column; gap: 1.25vh; width: min(330px, 58vw); }
 .menu-buttons .btn { font-size: clamp(16px, 3vh, 22px); padding: 0.68em 1.3em; }
 .btn-play {
   background: linear-gradient(135deg, #ff7b00, #ff2e63);
@@ -348,7 +348,7 @@ html, body {
 }
 .garage-panel {
   position: absolute; right: calc(12px + var(--safe-r));
-  top: 118px; bottom: calc(12px + var(--safe-b));
+  top: 112px; bottom: calc(12px + var(--safe-b)); overflow: hidden;
   width: min(380px, 52vw);
   display: flex; flex-direction: column;
   padding: 14px 16px;
@@ -364,7 +364,7 @@ html, body {
   background: linear-gradient(135deg, #00b8d9, #0077ff); color: #fff;
   box-shadow: 0 0 14px rgba(0,229,255,0.5);
 }
-.garage-tab-body { flex: 1; overflow-y: auto; touch-action: pan-y; scrollbar-width: none; padding-right: 2px; }
+.garage-tab-body { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; scrollbar-width: none; padding-right: 2px; }
 .garage-tab-body::-webkit-scrollbar { display: none; }
 
 .upgrade-row { margin-bottom: 13px; }
@@ -761,3 +761,385 @@ html, body {
   font-family: 'Russo One', sans-serif; font-size: 19px; text-align: center;
   padding: 30px;
 }
+
+/* ---------- Player profile popup ---------- */
+.profile-stats { text-align: left; margin-bottom: 14px; }
+.profile-stats > div {
+  display: flex; justify-content: space-between; padding: 5px 2px;
+  border-bottom: 1px solid rgba(255,255,255,0.09); font-size: 14px;
+}
+.profile-stats span { color: var(--muted); }
+.profile-label {
+  display: block; text-align: left; font-weight: 800; font-size: 13px;
+  color: var(--cyan); margin: 10px 0 6px; letter-spacing: 0.06em;
+}
+.profile-input {
+  width: 100%; padding: 11px 14px; border-radius: 11px;
+  border: 1px solid var(--glass-border); background: rgba(10,16,38,0.85);
+  color: var(--text); font-family: 'Rajdhani', sans-serif;
+  font-size: 18px; font-weight: 700; outline: none;
+}
+.profile-input:focus { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,229,255,0.45); }
+.profile-avatars {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;
+}
+.profile-avatar {
+  font-size: 26px; padding: 8px 0; border-radius: 12px; cursor: pointer;
+  background: rgba(10,16,38,0.75); border: 2px solid rgba(255,255,255,0.14);
+}
+.profile-avatar.selected {
+  border-color: var(--cyan); box-shadow: 0 0 14px rgba(0,229,255,0.55);
+  background: rgba(0,120,160,0.35);
+}
+
+/* ============================================================
+   GOLDEN VILLAGE CLASSIC RACING — UI override (Part 4)
+   Wooden signboards, aged paper, brass badges. Palette:
+   cream #F5E6C8, gold #D4A017, forest #2F5D3A,
+   brick #9C3B2E, wood #5A3A22.
+   ============================================================ */
+@font-face {
+  font-family: 'Rye';
+  src: url('./assets/fonts/Rye.woff2') format('woff2');
+  font-weight: 400; font-display: swap;
+}
+@font-face {
+  font-family: 'Roboto Slab';
+  src: url('./assets/fonts/RobotoSlab500.woff2') format('woff2');
+  font-weight: 500; font-display: swap;
+}
+@font-face {
+  font-family: 'Roboto Slab';
+  src: url('./assets/fonts/RobotoSlab700.woff2') format('woff2');
+  font-weight: 700 900; font-display: swap;
+}
+@font-face {
+  font-family: 'Hind Siliguri';
+  src: url('./assets/fonts/HindSiliguri500.woff2') format('woff2');
+  font-weight: 500; font-display: swap;
+}
+@font-face {
+  font-family: 'Hind Siliguri';
+  src: url('./assets/fonts/HindSiliguri700.woff2') format('woff2');
+  font-weight: 700 900; font-display: swap;
+}
+
+:root {
+  --cream: #f5e6c8;
+  --gold: #d4a017;
+  --forest: #2f5d3a;
+  --brick: #9c3b2e;
+  --wood: #5a3a22;
+  --wood-dark: #3e2817;
+  --paper: #f3e5c3;
+  --ink-brown: #3a2a18;
+  --cyan: #d4a017;
+  --magenta: #9c3b2e;
+  --orange: #d98a2b;
+  --text: #f5e6c8;
+  --muted: #d8c49a;
+  --glass: rgba(62, 40, 23, 0.82);
+  --glass-border: rgba(212, 160, 23, 0.55);
+}
+html, body {
+  background: #2f5d3a;
+  font-family: 'Roboto Slab', 'Hind Siliguri', system-ui, sans-serif;
+}
+body.lang-bn, body.lang-bn button, body.lang-bn input {
+  font-family: 'Hind Siliguri', 'Roboto Slab', system-ui, sans-serif;
+}
+button { font-family: 'Roboto Slab', 'Hind Siliguri', sans-serif; }
+
+/* Wood grain helper via layered gradients */
+.btn, .btn-primary, .btn-play, .btn-start, .btn-danger, .btn-back, .btn-arrow {
+  background:
+    repeating-linear-gradient(93deg, rgba(0,0,0,0.10) 0 2px, transparent 2px 9px),
+    linear-gradient(180deg, #8a6238, #6e4a28 55%, #5a3a22);
+  color: var(--cream);
+  border: 2px solid #3e2817;
+  border-radius: 10px;
+  box-shadow: 0 4px 0 #2e1d0f, 0 8px 16px rgba(0,0,0,0.4),
+    inset 0 1px 0 rgba(245,230,200,0.35);
+  text-shadow: 0 2px 3px rgba(0,0,0,0.65);
+  transform: none;
+  clip-path: none;
+  letter-spacing: 0.04em;
+}
+.btn:active, .btn-primary:active, .btn-play:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #2e1d0f, 0 4px 10px rgba(0,0,0,0.4),
+    inset 0 2px 6px rgba(0,0,0,0.45);
+}
+.btn-primary, .btn-play, .btn-start {
+  background:
+    repeating-linear-gradient(93deg, rgba(0,0,0,0.10) 0 2px, transparent 2px 9px),
+    linear-gradient(180deg, #3f7a4c, #2f5d3a 55%, #24492d);
+  border: 2px solid var(--gold);
+  color: #fff6dd;
+}
+.btn-danger {
+  background:
+    repeating-linear-gradient(93deg, rgba(0,0,0,0.10) 0 2px, transparent 2px 9px),
+    linear-gradient(180deg, #b04a3a, #9c3b2e 55%, #7c2d22);
+  border-color: #5e2018;
+}
+.menu-buttons .btn { animation: signSway 5.5s ease-in-out infinite; transform-origin: 50% -14px; }
+.menu-buttons .btn:nth-child(2) { animation-delay: -1.1s; }
+.menu-buttons .btn:nth-child(3) { animation-delay: -2.2s; }
+.menu-buttons .btn:nth-child(4) { animation-delay: -3.3s; }
+.menu-buttons .btn:nth-child(5) { animation-delay: -4.4s; }
+@keyframes signSway {
+  0%, 100% { rotate: 0.45deg; }
+  50% { rotate: -0.45deg; }
+}
+
+/* Title as painted signboard */
+.game-title {
+  font-family: 'Rye', 'Hind Siliguri', serif;
+  background:
+    repeating-linear-gradient(93deg, rgba(0,0,0,0.10) 0 2px, transparent 2px 11px),
+    linear-gradient(180deg, #7a5433, #5a3a22 60%, #4a2f1b);
+  border: 3px solid #3e2817;
+  border-radius: 14px;
+  padding: 10px 22px 14px;
+  box-shadow: 0 6px 0 #2e1d0f, 0 14px 28px rgba(0,0,0,0.45),
+    inset 0 0 0 2px rgba(212,160,23,0.5);
+  text-align: center;
+}
+.title-turbo {
+  font-size: clamp(26px, 5.6vh, 52px);
+  color: var(--cream);
+  letter-spacing: 0.05em;
+  text-shadow: 0 3px 0 #3e2817, 0 5px 10px rgba(0,0,0,0.6);
+  background: none; -webkit-text-fill-color: var(--cream);
+}
+.title-racing {
+  font-size: clamp(30px, 6.4vh, 58px);
+  color: var(--gold);
+  letter-spacing: 0.22em;
+  text-shadow: 0 3px 0 #3e2817, 0 5px 10px rgba(0,0,0,0.6);
+  background: none; -webkit-text-fill-color: var(--gold);
+}
+.menu-selection {
+  color: var(--cream);
+  text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+  font-weight: 700;
+}
+
+/* Splash signboard */
+#splash { background: linear-gradient(180deg, #7fb2dd 0%, #ffd9a0 62%, #5d8a42 100%); }
+.splash-logo {
+  font-family: 'Rye', serif;
+  background:
+    repeating-linear-gradient(93deg, rgba(0,0,0,0.10) 0 2px, transparent 2px 11px),
+    linear-gradient(180deg, #7a5433, #5a3a22);
+  border: 3px solid #3e2817; border-radius: 16px;
+  padding: 18px 34px;
+  box-shadow: 0 8px 0 #2e1d0f, 0 18px 36px rgba(0,0,0,0.4),
+    inset 0 0 0 2px rgba(212,160,23,0.5);
+}
+.logo-turbo { color: var(--cream); background: none; -webkit-text-fill-color: var(--cream); text-shadow: 0 3px 0 #3e2817; }
+.logo-racing { color: var(--gold); background: none; -webkit-text-fill-color: var(--gold); text-shadow: 0 3px 0 #3e2817; }
+.logo-sweep { display: none; }
+.splash-road { background: #8a6a48; border: 2px solid #5a3a22; border-radius: 8px; }
+#splash-bar { background: linear-gradient(90deg, #2f5d3a, #d4a017); }
+.splash-tip { color: #3a2a18; font-weight: 700; text-shadow: 0 1px 0 rgba(245,230,200,0.7); }
+
+/* Top bar: brass-framed chips */
+.player-chip, .currency-chip, .icon-chip, .version-chip {
+  background: linear-gradient(180deg, rgba(90,58,34,0.92), rgba(62,40,23,0.92));
+  border: 2px solid var(--gold);
+  border-radius: 999px;
+  color: var(--cream);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.4), inset 0 1px 0 rgba(245,230,200,0.4);
+  backdrop-filter: none;
+}
+.player-name { color: var(--cream); font-weight: 800; text-shadow: 0 1px 2px rgba(0,0,0,0.7); }
+.avatar-face { background: radial-gradient(circle at 35% 30%, #f5e6c8, #d8b978); }
+.player-level { background: var(--brick); color: var(--cream); border: 2px solid var(--gold); }
+.ring-bg { stroke: rgba(245,230,200,0.3); }
+.ring-fg { stroke: var(--gold); }
+.xp-bar { background: rgba(0,0,0,0.45); border: 1px solid rgba(212,160,23,0.6); border-radius: 999px; }
+#xp-fill, #finish-xp-fill { background: linear-gradient(90deg, #b8860b, #ffd60a); }
+
+/* Paper panels */
+.glass, .panel, .popup-card, .garage-panel, .shop-wheel, .shop-achievements,
+.prerace-track, .prerace-info, .settings-panel, .finish-panel {
+  background:
+    radial-gradient(ellipse at 20% 10%, rgba(255,255,255,0.35), transparent 55%),
+    linear-gradient(180deg, #f6e8c8, #ecd9ae 70%, #e2cb96);
+  border: 3px solid var(--wood);
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.45),
+    inset 0 0 0 2px rgba(212,160,23,0.45);
+  color: var(--ink-brown);
+  backdrop-filter: none;
+}
+.panel h2, .popup-card h2, .shop-wheel h3, .shop-achievements h3 {
+  font-family: 'Rye', 'Hind Siliguri', serif;
+  color: var(--wood);
+  text-shadow: 0 1px 0 rgba(255,255,255,0.6);
+}
+.screen-head h2 {
+  font-family: 'Rye', 'Hind Siliguri', serif;
+  color: var(--cream);
+  text-shadow: 0 3px 0 #3e2817, 0 5px 12px rgba(0,0,0,0.65);
+}
+.stars-total {
+  background: linear-gradient(180deg, rgba(90,58,34,0.92), rgba(62,40,23,0.92));
+  border: 2px solid var(--gold); color: var(--cream); border-radius: 999px;
+}
+
+/* Segmented = brass switches */
+.segmented { background: rgba(90,58,34,0.25); border: 2px solid var(--wood); border-radius: 12px; }
+.segmented button { color: var(--ink-brown); font-weight: 700; border-radius: 9px; }
+.segmented button.active {
+  background: linear-gradient(180deg, #e8c46a, #c9a24b);
+  color: #3a2a18;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 2px 5px rgba(0,0,0,0.3);
+}
+.setting-row label, .prerace-row span { color: var(--ink-brown); font-weight: 700; }
+input[type="range"] { accent-color: var(--forest); }
+
+/* Level map: parchment + milestone nodes */
+#level-map-scroll {
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(255,255,255,0.3), transparent 60%),
+    linear-gradient(180deg, rgba(243,229,195,0.94), rgba(226,203,150,0.94));
+  border-top: 3px solid var(--wood);
+}
+.world-banner {
+  font-family: 'Rye', 'Hind Siliguri', serif;
+  color: var(--cream);
+  background: linear-gradient(180deg, #7a5433, #5a3a22);
+  border: 2px solid #3e2817; border-radius: 12px;
+  text-shadow: 0 2px 3px rgba(0,0,0,0.6);
+  box-shadow: 0 4px 0 #2e1d0f;
+}
+.world-banner.city, .world-banner.desert, .world-banner.snow { background: linear-gradient(180deg, #7a5433, #5a3a22); }
+.level-node {
+  background: radial-gradient(circle at 35% 30%, #f8ecd0, #e2cb96);
+  border: 3px solid var(--wood);
+  color: var(--ink-brown);
+  box-shadow: 0 4px 0 #2e1d0f, 0 8px 16px rgba(0,0,0,0.3);
+  font-family: 'Rye', serif;
+}
+.level-node.locked { background: linear-gradient(180deg, #8a7a5f, #6e5f47); color: #e8dcc0; }
+.level-node.current { border-color: var(--gold); box-shadow: 0 4px 0 #2e1d0f, 0 0 0 4px rgba(212,160,23,0.45); }
+.map-road { stroke: #9a7b55; }
+
+/* Garage */
+.garage-tabs { background: rgba(90,58,34,0.2); border-radius: 12px; }
+.garage-tab { color: var(--ink-brown); font-weight: 800; }
+.garage-tab.active { background: linear-gradient(180deg, #3f7a4c, #2f5d3a); color: var(--cream); }
+#garage-car-name {
+  font-family: 'Rye', 'Hind Siliguri', serif; color: var(--cream);
+  text-shadow: 0 3px 0 #3e2817, 0 5px 12px rgba(0,0,0,0.65);
+}
+#garage-car-sub, #garage-drag-hint { color: var(--cream); text-shadow: 0 2px 4px rgba(0,0,0,0.8); font-weight: 700; }
+.upgrade-name, .option-name { color: var(--ink-brown); font-weight: 800; }
+.upgrade-nums, .option-price, .achievement-desc { color: #6e5636; }
+.stat-bar { background: rgba(90,58,34,0.25); border: 1px solid var(--wood); }
+.stat-bar > div { background: linear-gradient(90deg, #2f5d3a, #d4a017); }
+.upgrade-pips span { background: rgba(90,58,34,0.25); border: 1px solid var(--wood); }
+.upgrade-pips span.on { background: var(--gold); }
+.option-card {
+  background: rgba(255,251,238,0.65);
+  border: 2px solid rgba(90,58,34,0.5); border-radius: 12px; color: var(--ink-brown);
+}
+.option-card.selected { border-color: var(--forest); box-shadow: 0 0 0 3px rgba(47,93,58,0.35); }
+.btn-upgrade, .btn-claim {
+  background: linear-gradient(180deg, #3f7a4c, #2f5d3a);
+  border: 2px solid var(--gold); color: var(--cream); border-radius: 10px;
+}
+.achievement-row { background: rgba(255,251,238,0.55); border: 2px solid rgba(90,58,34,0.4); border-radius: 12px; }
+.achievement-name { color: var(--ink-brown); font-weight: 800; }
+.achievement-progress { background: rgba(90,58,34,0.25); }
+.achievement-progress > div { background: linear-gradient(90deg, #b8860b, #ffd60a); }
+
+/* Pre-race / finish */
+#prerace-track-name { font-family: 'Rye', 'Hind Siliguri', serif; color: var(--wood); }
+#prerace-track-meta, .goal-row { color: var(--ink-brown); font-weight: 700; }
+#finish-position { font-family: 'Rye', serif; color: var(--gold); text-shadow: 0 3px 0 #3e2817; }
+#finish-title { font-family: 'Rye', 'Hind Siliguri', serif; color: var(--wood); }
+#finish-stars span { color: rgba(90,58,34,0.3); }
+#finish-stars span.earned { color: var(--gold); text-shadow: 0 2px 6px rgba(212,160,23,0.7); }
+.finish-stats > div, .standings li { color: var(--ink-brown); border-bottom-color: rgba(90,58,34,0.25); }
+.standings li.me { background: rgba(212,160,23,0.3); border-radius: 8px; }
+
+/* HUD: signboard plates + brass gauges */
+.hud-position, .hud-lap, .hud-timer, .hud-coins {
+  background: linear-gradient(180deg, rgba(90,58,34,0.9), rgba(62,40,23,0.9));
+  border: 2px solid var(--gold); border-radius: 12px; color: var(--cream);
+  text-shadow: 0 2px 3px rgba(0,0,0,0.7);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+}
+.hud-sub { color: var(--cream); text-shadow: 0 2px 4px rgba(0,0,0,0.85); font-weight: 700; }
+.hud-icon-btn {
+  background: radial-gradient(circle at 35% 30%, #e8c46a, #b8860b 70%, #8a6508);
+  border: 2px solid #6e4f06; border-radius: 50%; color: #3a2a18;
+  box-shadow: 0 3px 0 #5e4305, 0 6px 12px rgba(0,0,0,0.4);
+}
+.hud-icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #5e4305; }
+#minimap {
+  background: rgba(243,229,195,0.88);
+  border: 3px solid var(--wood); border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+}
+.speedometer {
+  background: radial-gradient(circle at 50% 42%, #f8ecd0, #e2cb96 72%, #c9a24b);
+  border: 4px solid var(--wood); border-radius: 50%;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.45), inset 0 0 0 3px rgba(212,160,23,0.6);
+}
+.speedo-bg { fill: transparent; stroke: rgba(90,58,34,0.35); }
+.speedo-arc { stroke: var(--brick); }
+.nitro-arc { stroke: var(--gold); }
+#speedo-needle { stroke: var(--brick); stroke-width: 5; }
+.speedo-hub { fill: var(--wood); }
+.speedo-digital { color: var(--ink-brown); font-family: 'Roboto Slab', serif; font-weight: 900; }
+.nitro-label { color: var(--brick); font-weight: 900; }
+#countdown { font-family: 'Rye', serif; color: var(--cream); text-shadow: 0 5px 0 #3e2817, 0 10px 24px rgba(0,0,0,0.6); }
+#lap-banner {
+  font-family: 'Rye', 'Hind Siliguri', serif; color: var(--cream);
+  background: linear-gradient(180deg, rgba(90,58,34,0.92), rgba(62,40,23,0.92));
+  border: 2px solid var(--gold); border-radius: 12px;
+}
+#wrong-way { color: #fff; background: var(--brick); border: 2px solid var(--cream); border-radius: 12px; }
+.combo-bar { background: rgba(0,0,0,0.4); }
+#combo-fill { background: linear-gradient(90deg, #b8860b, #ffd60a); }
+
+/* Touch controls: wooden pedals + brass steer */
+.touch-btn {
+  background: radial-gradient(circle at 35% 30%, rgba(138,98,56,0.92), rgba(90,58,34,0.92));
+  border: 3px solid var(--gold); color: var(--cream);
+  text-shadow: 0 2px 3px rgba(0,0,0,0.7);
+  box-shadow: 0 5px 0 #2e1d0f, 0 10px 20px rgba(0,0,0,0.4);
+}
+.touch-btn.active { transform: translateY(3px); box-shadow: 0 2px 0 #2e1d0f; }
+.touch-gas { background: radial-gradient(circle at 35% 30%, rgba(63,122,76,0.94), rgba(47,93,58,0.94)); }
+.touch-brake { background: radial-gradient(circle at 35% 30%, rgba(176,74,58,0.94), rgba(156,59,46,0.94)); }
+.touch-nitro { background: radial-gradient(circle at 35% 30%, rgba(232,196,106,0.95), rgba(184,134,11,0.95)); }
+
+/* Popup / toast / profile */
+#popup-body { color: var(--ink-brown); }
+#toast {
+  background: linear-gradient(180deg, #7a5433, #5a3a22);
+  border: 2px solid var(--gold); color: var(--cream); border-radius: 12px;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.7);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+}
+.profile-label { color: var(--forest); }
+.profile-input {
+  background: rgba(255,251,238,0.9); border: 2px solid var(--wood);
+  color: var(--ink-brown); font-family: 'Roboto Slab', 'Hind Siliguri', sans-serif;
+}
+.profile-input:focus { border-color: var(--forest); box-shadow: 0 0 0 3px rgba(47,93,58,0.3); }
+.profile-avatar { background: rgba(255,251,238,0.7); border-color: rgba(90,58,34,0.45); }
+.profile-avatar.selected { border-color: var(--forest); box-shadow: 0 0 0 3px rgba(47,93,58,0.35); background: rgba(212,160,23,0.25); }
+.profile-stats > div { border-bottom-color: rgba(90,58,34,0.25); }
+.profile-stats span { color: #6e5636; }
+#rotate-hint {
+  background: linear-gradient(180deg, #7a5433, #5a3a22);
+  border: 2px solid var(--gold); color: var(--cream); border-radius: 12px;
+}
+.screen-dim { background: rgba(38, 28, 16, 0.55); }
