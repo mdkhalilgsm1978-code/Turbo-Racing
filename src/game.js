@@ -700,9 +700,10 @@ export class Game {
     if (!this.player) return;
     const pos = this.player.controller.position;
     const heading = this.player.controller.heading;
+    this._camHeading = heading;
     this.camera.position.set(
-      pos.x - Math.sin(heading) * 9.5, 3.6,
-      pos.z - Math.cos(heading) * 9.5
+      pos.x - Math.sin(heading) * 8.8, 3.7,
+      pos.z - Math.cos(heading) * 8.8
     );
     this.camera.lookAt(pos.x, 1, pos.z);
     this.camera.fov = 66;
@@ -969,19 +970,26 @@ export class Game {
       this.camera.lookAt(pos.x + fx * 30, 1.05, pos.z + fz * 30);
       targetFov = 72 + Math.min(12, speed * 0.2) + (ctrl.nitroActive ? 7 : 0);
     } else {
-      const dist = 9.2 + speed * 0.055;
-      const height = 3.4 + speed * 0.012;
-      const lerp = 1 - Math.exp(-4.2 * dt);
-      this.camera.position.x += (pos.x - fx * dist - this.camera.position.x) * lerp;
-      this.camera.position.z += (pos.z - fz * dist - this.camera.position.z) * lerp;
-      this.camera.position.y += (height - this.camera.position.y) * (1 - Math.exp(-6 * dt));
+      // Chase camera: rigid offset behind the car with a smoothed
+      // heading, so the car always stays in the same place on
+      // screen (no positional lag when accelerating) while the
+      // view still swings gently through corners.
+      if (this._camHeading === undefined) this._camHeading = heading;
+      let diff = heading - this._camHeading;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      this._camHeading += diff * (1 - Math.exp(-5.5 * dt));
+      const cfx = Math.sin(this._camHeading), cfz = Math.cos(this._camHeading);
+      const dist = 8.8 + Math.min(2.2, speed * 0.03);
+      const height = 3.7 + Math.min(0.7, speed * 0.008);
+      this.camera.position.set(pos.x - cfx * dist, height, pos.z - cfz * dist);
       if (this.cameraShake > 0.01) {
         this.camera.position.x += (Math.random() - 0.5) * this.cameraShake;
         this.camera.position.y += (Math.random() - 0.5) * this.cameraShake * 0.6;
         this.cameraShake *= Math.exp(-7 * dt);
       }
-      this.camera.lookAt(pos.x + fx * 7, 1.1, pos.z + fz * 7);
-      targetFov = 66 + Math.min(14, speed * 0.22) + (ctrl.nitroActive ? 8 : 0);
+      this.camera.lookAt(pos.x + cfx * 6.5, 1.05, pos.z + cfz * 6.5);
+      targetFov = 66 + Math.min(10, speed * 0.16) + (ctrl.nitroActive ? 6 : 0);
     }
     this.camera.fov += (targetFov - this.camera.fov) * (1 - Math.exp(-5 * dt));
     this.camera.updateProjectionMatrix();

@@ -70,12 +70,15 @@ export class Input {
         else if (angle === -90 || angle === 270) tilt = -e.beta;
         else tilt = e.gamma;
         if (tilt === null || tilt === undefined) return;
-        // Dead zone + clamp to +-28 degrees.
-        const dead = 3;
+        // Gentle tilt steering: wide dead zone, full lock needs a
+        // big tilt (~38 degrees), and a soft curve so small tilts
+        // make small turns.
+        const dead = 4;
         let v = tilt;
         if (Math.abs(v) < dead) v = 0;
         else v = v - Math.sign(v) * dead;
-        this.tiltSteer = Math.max(-1, Math.min(1, v / 25));
+        const norm = Math.max(-1, Math.min(1, v / 34));
+        this.tiltSteer = Math.sign(norm) * Math.pow(Math.abs(norm), 1.35) * 0.92;
       });
       this.tiltEnabled = true;
       return true;
@@ -103,7 +106,9 @@ export class Input {
     if (keySteer !== 0) targetSteer = keySteer;
 
     // Fast attack, slightly slower release — feels responsive but smooth.
-    const rate = targetSteer !== 0 ? 7.5 : 9.5;
+    // Tilt mode is smoothed more so the car does not twitch.
+    const tiltActive = this.steeringMode === 'tilt' && touchSteer === 0 && keySteer === 0;
+    const rate = tiltActive ? 5.0 : (targetSteer !== 0 ? 7.5 : 9.5);
     const diff = targetSteer - this.state.steer;
     const step = Math.sign(diff) * Math.min(Math.abs(diff), rate * dt);
     this.state.steer += step;

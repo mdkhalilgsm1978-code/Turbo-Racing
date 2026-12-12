@@ -79,11 +79,42 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) requestWakeLock();
 });
 
-// In-app update check (GitHub Releases). Never blocks the game;
-// the popup queues behind the splash if needed.
-checkForUpdate().then((info) => {
-  if (info) setTimeout(() => ui.showUpdate(info), 2600);
-});
+// In-app update check (GitHub Releases). Runs on launch and
+// every time the main menu is shown (throttled), plus manually
+// from Settings. The popup never interrupts a race — it waits
+// until the player is back in the menus.
+let pendingUpdate = null;
+let shownUpdateVersion = null;
+let lastUpdateCheck = 0;
+
+async function runUpdateCheck(manual = false) {
+  const now = Date.now();
+  if (!manual && now - lastUpdateCheck < 60_000) {
+    if (pendingUpdate) maybeShowUpdate();
+    return;
+  }
+  lastUpdateCheck = now;
+  if (manual) ui.toast('🔍 Checking for updates…');
+  const info = await checkForUpdate();
+  if (info) {
+    pendingUpdate = info;
+    maybeShowUpdate(manual);
+  } else if (manual) {
+    ui.toast('✅ You already have the latest version');
+  }
+}
+
+function maybeShowUpdate(force = false) {
+  if (!pendingUpdate) return;
+  if (!force && shownUpdateVersion === pendingUpdate.version) return;
+  if (game.mode === 'racing' || game.mode === 'countdown' || game.mode === 'paused') return;
+  shownUpdateVersion = pendingUpdate.version;
+  ui.showUpdate(pendingUpdate);
+}
+
+ui.onMenuShown = () => runUpdateCheck(false);
+ui.onCheckUpdate = (manual) => runUpdateCheck(manual);
+setTimeout(() => runUpdateCheck(false), 2500);
 
 // Main loop with a clamped delta for stable physics.
 let lastTime = performance.now();

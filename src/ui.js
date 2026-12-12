@@ -247,6 +247,7 @@ export class UI {
     gsap.killTweensOf('#btn-play');
     gsap.to('#btn-play', { scale: 1.045, duration: 0.75, yoyo: true, repeat: -1, ease: 'sine.inOut' });
     if (audio.ctx) audio.startMusic('menu');
+    if (this.onMenuShown) this.onMenuShown();
   }
 
   // ----------------------------------------------------------
@@ -714,7 +715,7 @@ export class UI {
       ctx.rotate(start + seg / 2);
       ctx.textAlign = 'right';
       ctx.fillStyle = '#fff';
-      ctx.font = 'bold 21px Orbitron, sans-serif';
+      ctx.font = 'bold 23px Rajdhani, sans-serif';
       ctx.shadowColor = 'rgba(0,0,0,0.6)';
       ctx.shadowBlur = 4;
       ctx.fillText(prize.gems ? prize.label : `🪙${prize.label}`, r - 14, 7);
@@ -1003,6 +1004,10 @@ export class UI {
       audio.setSfxVolume(v);
     });
     $('setting-sfx').addEventListener('change', () => audio.click());
+    $('btn-check-update').onclick = () => {
+      audio.click();
+      if (this.onCheckUpdate) this.onCheckUpdate(true);
+    };
     $('btn-reset-progress').onclick = () => {
       this.showPopup({
         title: '⚠️ RESET PROGRESS?',
