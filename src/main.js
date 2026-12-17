@@ -68,10 +68,16 @@ updateRotateHint();
 
 // Auto-pause when the app/tab goes to the background.
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && (game.mode === 'racing' || game.mode === 'countdown')) {
-    ui.openPause();
+  if (document.hidden) {
+    audio.silence('hidden');
+    if (game.mode === 'racing' || game.mode === 'countdown') ui.openPause();
+  } else {
+    audio.unsilence('hidden');
   }
 });
+window.addEventListener('pagehide', () => audio.silence('hidden'));
+window.addEventListener('blur', () => audio.silence('hidden'));
+window.addEventListener('focus', () => { if (!document.hidden) audio.unsilence('hidden'); });
 
 // Keep the screen awake during races where supported.
 let wakeLock = null;

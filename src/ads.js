@@ -1,7 +1,9 @@
-// Turbo Racing — Unity Ads (v3.1.2)
+// Turbo Racing — Unity Ads (v3.1.4)
+// Music/SFX are silenced for EVERY video ad and resumed after (audio.silenceForAd).
 // Banner: menu screens only. Rewarded: double coins on finish screen.
 // Interstitial: after every 3rd finished race (on leaving finish screen).
 // Reward granted ONLY on SDK COMPLETED. Web: complete no-op.
+import { audio } from './audio.js';
 const GAME_ID = '800538731';
 const TEST_MODE = false;
 const PLACEMENTS = { banner:'BP_Banner_Android', rewarded:'BP_Rewarded_Android', interstitial:'BP_Interstitial_Android' };
@@ -18,6 +20,7 @@ function detect(){ try{ const c=window.Capacitor; if(!c) return null;
   if(typeof c.isPluginAvailable==='function'&&!c.isPluginAvailable('UnityAds')) return null;
   return (c.Plugins&&c.Plugins.UnityAds)||null; }catch(e){return null;} }
 function refresh(){ try{const c=window.Capacitor; native=!!c&&(typeof c.isNativePlatform==='function'?c.isNativePlatform():(c.platform&&c.platform!=='web'));}catch(e){} plugin=detect(); return native; }
+async function showVideoAd(placementId){ audio.silenceForAd(); try{ return await plugin.showAd({placementId}); } finally{ audio.resumeAfterAd(); } }
 function emit(){ listeners.slice().forEach(f=>{try{f()}catch(e){}}); }
 function preload(k){ if(!native||!initialized||!plugin) return;
   plugin.loadAd({placementId:PLACEMENTS[k]}).then(()=>{ready[k]=true;emit(); if(k==='interstitial')tryLaunchAd();})
@@ -49,7 +52,7 @@ function onInit(){ if(initialized)return; initialized=true; attempts=0;
 async function tryLaunchAd(){ if(launchAdDone||launchAdShowing||!native||!initialized||!plugin) return;
   if(!ready.interstitial){ if(launchTries<10){launchTries++; setTimeout(tryLaunchAd,3000);} return; }
   launchAdDone=true; launchAdShowing=true; ready.interstitial=false; emit();
-  try{ await plugin.showAd({placementId:PLACEMENTS.interstitial}); }catch(e){}
+  try{ await showVideoAd(PLACEMENTS.interstitial); }catch(e){}
   lastInterstitialAt=Date.now(); launchAdShowing=false; preload('interstitial'); emit(); }
 export function initAds(){ refresh();
   if(!native) return Promise.resolve(false);
@@ -70,7 +73,7 @@ export function onAdsChange(fn){ if(typeof fn==='function')listeners.push(fn); }
 export function rewardedReady(){ return native&&initialized&&ready.rewarded; }
 export async function showRewarded(markFinish=true){ if(!rewardedReady()) return false;
   ready.rewarded=false; emit();
-  try{ const r=await plugin.showAd({placementId:PLACEMENTS.rewarded});
+  try{ const r=await showVideoAd(PLACEMENTS.rewarded);
     const done=!!(r&&r.completed); if(done&&markFinish)rewardedThisFinish=true; preload('rewarded'); return done;
   }catch(e){ preload('rewarded'); return false; } }
 function racesFinished(){ try{return Math.max(0,parseInt(localStorage.getItem(KEY),10)||0);}catch(e){return 0;} }
@@ -79,7 +82,7 @@ export function noteRaceFinished(){ rewardedThisFinish=false;
 export async function maybeShowInterstitial(){ const n=racesFinished();
   if(!native||!initialized||!ready.interstitial||n<3||n%3!==0||rewardedThisFinish||Date.now()-lastInterstitialAt<60000) return false;
   ready.interstitial=false; emit();
-  try{ const r=await plugin.showAd({placementId:PLACEMENTS.interstitial});
+  try{ const r=await showVideoAd(PLACEMENTS.interstitial);
     lastInterstitialAt=Date.now(); preload('interstitial'); return !!(r&&r.completed);
   }catch(e){ preload('interstitial'); return false; } }
 export function adsStatus(){ refresh();

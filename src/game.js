@@ -98,6 +98,7 @@ export class Game {
     // Callbacks assigned by the UI layer.
     this.onCountdown = null;    // (3|2|1|'GO')
     this.onFinish = null;       // (results)
+    this.onGameOver = null;     // ({reason})
     this.onLap = null;          // (lap, lapTime, isBest)
     this.onWrongWay = null;     // (bool)
     this.onCoinCollect = null;  // (event with screenX/screenY 0..1)
@@ -491,6 +492,8 @@ export class Game {
     this.cameraMode = cfg.cameraMode || 'chase';
     this._raceStats = { distanceM: 0, drifts: 0, nitroUses: 0, wasDrifting: false, wasNitro: false };
     this._lastComboTier = 0;
+    this._damage = 0; this._offTrackTime = 0; this._stuckTime = 0; this._revived = false; this._lastCrashAt = -9;
+    this._timeLimit = 0; // set after track known below
 
     const grid = this.track.gridSlots;
     const boss = cfg.level.boss && cfg.mode === 'race';
@@ -527,6 +530,11 @@ export class Game {
       audio.collision(strength);
       this.cameraShake = Math.min(0.7, strength * 0.9);
       if (strength > 0.25) this.vibrate(strength > 0.6 ? 'heavy' : 'medium');
+      if (this.mode === 'racing' && strength > 0.45 && this.raceTime - this._lastCrashAt > 1.2) {
+        this._lastCrashAt = this.raceTime;
+        this._damage += strength * 55; // ~3 hard crashes = game over
+        if (this._damage >= 100) this._gameOver('crash');
+      }
     };
 
     if (cfg.mode === 'race') {
@@ -805,7 +813,7 @@ export class Game {
     dt = Math.min(dt, 0.05);
     if (this.mode === 'menu') {
       this._updateShowcase(dt);
-    } else if (this.mode === 'countdown' || this.mode === 'racing' || this.mode === 'finished') {
+    } else if (['countdown','racing','finished','gameover'].includes(this.mode)) {
       this._updateRace(dt);
     }
     this._updateParticles(dt);
@@ -835,7 +843,7 @@ export class Game {
 
   _updateRace(dt) {
     const locked = this.mode === 'countdown';
-    const finished = this.mode === 'finished';
+    const finished = this.mode === 'finished' || this.mode === 'gameover';
 
     if (locked) {
       this.countdownTime -= dt;
@@ -945,11 +953,49 @@ export class Game {
       if (this.onWrongWay) this.onWrongWay(wrongWay);
     }
 
+    if (this.mode === 'racing') this._checkGameOver(dt, pCtrl);
     this._updateCamera(dt);
     const pp = pCtrl.position;
     const sd = this._sunDir || new THREE.Vector3(0.5, 1, 0.3);
     this.sun.position.set(pp.x + sd.x * 130, Math.max(28, sd.y * 130), pp.z + sd.z * 130);
     this.sun.target.position.set(pp.x, 0, pp.z);
+  }
+
+  _checkGameOver(dt, pCtrl) {
+    if (!this._timeLimit) {
+      const target = (this.track.length * this.totalLaps) / 18; // generous avg
+      this._timeLimit = target * 1.9 + 90;
+    }
+    if (this.raceTime > this._timeLimit) return this._gameOver('timeout');
+    const lateral = Math.abs(this.player.progress ? this.player.progress.lateral : 0);
+    if (lateral > this.track.halfWidth + 3.5) {
+      this._offTrackTime += dt;
+      if (this._offTrackTime > 4) return this._gameOver('offtrack');
+    } else this._offTrackTime = 0;
+    if (this.raceTime > 12 && Math.abs(pCtrl.speed) < 0.8) {
+      this._stuckTime += dt;
+      if (this._stuckTime > 15) return this._gameOver('stuck');
+    } else this._stuckTime = 0;
+  }
+  _gameOver(reason) {
+    if (this.mode !== 'racing') return;
+    this.mode = 'gameover';
+    audio.stopScreech(); audio.updateEngine(0, 0);
+    this.vibrate('heavy');
+    if (this.onGameOver) this.onGameOver({ reason, canRevive: !this._revived, damage: Math.round(this._damage) });
+  }
+  revive() {
+    if (this.mode !== 'gameover' || this._revived) return false;
+    this._revived = true;
+    this._damage = 0; this._offTrackTime = 0; this._stuckTime = 0;
+    this._timeLimit += 120;
+    const u = this.player.progress ? this.player.progress.u : 0;
+    const pt = this.track.pointAt(u, 0);
+    this.player.controller.resetTo({ position: pt.position, heading: pt.heading });
+    this._syncModel(this.player);
+    this._snapCameraBehindPlayer();
+    this.mode = 'racing';
+    return true;
   }
 
   _updateCarProgress(car) {

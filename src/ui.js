@@ -1270,7 +1270,31 @@ export class UI {
       else this.toast('🎬 Ad not completed — no bonus');
       this._refreshDoubleBtn();
     };
-    onAdsChange(() => { this._refreshDoubleBtn(); const el=$('ads-status'); if(el) el.textContent=adsStatus(); });
+    onAdsChange(() => { this._refreshDoubleBtn(); this._refreshReviveBtn(); const el=$('ads-status'); if(el) el.textContent=adsStatus(); });
+
+    $('gameover-revive').onclick = async () => {
+      if (this._reviveUsed) return;
+      audio.click();
+      const done = await showRewarded(false);
+      if (done && this.game.revive()) {
+        this._reviveUsed = true;
+        $('screen-gameover').classList.add('hidden');
+        $('hud').classList.remove('hidden');
+        $('touch-controls').classList.remove('hidden');
+        this.screen = 'race'; this.input.reset();
+        this.toast('❤️ Revived! Drive carefully');
+      } else this.toast('🎬 Ad not completed — no revive');
+      this._refreshReviveBtn();
+    };
+    $('gameover-restart').onclick = () => {
+      audio.click(); $('screen-gameover').classList.add('hidden');
+      $('hud').classList.remove('hidden'); $('touch-controls').classList.remove('hidden');
+      this.screen = 'race'; this.input.reset(); this.game.restartRace();
+    };
+    $('gameover-menu').onclick = () => {
+      audio.click(); $('screen-gameover').classList.add('hidden');
+      this.game.quitToMenu(); this.showMainMenu();
+    };
     $('finish-garage').onclick = async () => { audio.click(); await maybeShowInterstitial(); this.game.quitToMenu(); this.openGarage(); };
     $('finish-menu').onclick = async () => { audio.click(); await maybeShowInterstitial(); this.game.quitToMenu(); this.showMainMenu(); };
   }
@@ -1298,6 +1322,27 @@ export class UI {
     b.textContent = rewardedReady() ? `🎬 2X COINS +🪙 ${fmt(total)}` : '🎬 2X COINS (ad loading…)';
   }
 
+  _refreshReviveBtn() {
+    const b = $('gameover-revive'); if (!b) return;
+    b.classList.toggle('hidden', !!this._reviveUsed);
+    b.disabled = !rewardedReady();
+    b.textContent = rewardedReady() ? '🎬 REVIVE (Watch Ad)' : '🎬 REVIVE (ad loading…)';
+  }
+  _showGameOver(info) {
+    this.screen = 'gameover';
+    adsHideBanner();
+    this._reviveUsed = !info.canRevive;
+    const reasons = {
+      crash: '💥 Too many hard crashes — your car is wrecked!',
+      offtrack: '🌾 You went too far off the track!',
+      stuck: '🛑 Your car got stuck!',
+      timeout: '⏰ Time is up!'
+    };
+    $('gameover-reason').textContent = reasons[info.reason] || 'Game over!';
+    $('touch-controls').classList.add('hidden');
+    $('screen-gameover').classList.remove('hidden');
+    this._refreshReviveBtn();
+  }
   _showFinish(results) {
     this.screen = 'finish';
     adsHideBanner();
@@ -1305,6 +1350,7 @@ export class UI {
     this._finishResults = results;
     this._doubled = false;
     this._refreshDoubleBtn();
+    $('screen-gameover').classList.add('hidden');
     $('touch-controls').classList.add('hidden');
     $('speed-lines').classList.add('hidden');
     const ordinals = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
@@ -1428,5 +1474,6 @@ export class UI {
     };
     this.game.onCoinCollect = (event) => this._coinFly(event);
     this.game.onFinish = (results) => this._showFinish(results);
+    this.game.onGameOver = (info) => this._showGameOver(info);
   }
 }

@@ -19,12 +19,15 @@ class AudioEngine {
     this.musicVolume = 0.5;
     this.sfxVolume = 0.8;
     this.started = false;
+    this.silenceReasons = new Set(); // 'ad' | 'hidden' — music/SFX must never play over a video ad or in background
+    this.musicWanted = false;
+    this.musicTheme = null;
   }
 
   // Must be called from a user gesture (tap/click) at least once.
   init() {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.ctx.state === 'suspended' && this.silenceReasons.size === 0) this.ctx.resume();
       return;
     }
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -53,6 +56,23 @@ class AudioEngine {
     this.sfxVolume = v;
     if (this.sfxGain) this.sfxGain.gain.value = v;
   }
+
+  // Silence EVERYTHING (music timer ticks skipped + AudioContext suspended,
+  // which also freezes engine/sfx/ambience) for a reason: 'ad' or 'hidden'.
+  // Resumes only when all reasons clear, and only music that was wanted.
+  silence(reason) {
+    this.silenceReasons.add(reason);
+    if (this.ctx && this.ctx.state === 'running') { try { this.ctx.suspend(); } catch (e) {} }
+  }
+  unsilence(reason) {
+    this.silenceReasons.delete(reason);
+    if (this.silenceReasons.size > 0) return;
+    if (this.ctx && this.ctx.state === 'suspended') { try { this.ctx.resume(); } catch (e) {} }
+    if (this.musicWanted && !this.musicTimer && this.ctx) this._startMusicNow(this.musicTheme || 'menu');
+  }
+  silenceForAd() { this.silence('ad'); }
+  resumeAfterAd() { this.unsilence('ad'); }
+  get silenced() { return this.silenceReasons.size > 0; }
 
   // ---------- Engine ----------
   startEngine() {
@@ -398,10 +418,16 @@ class AudioEngine {
   // dotara strings and a soft tabla pulse. Pentatonic, calm.
   // Themes shift root/tempo: menu / city / desert / snow.
   startMusic(theme = 'menu') {
-    if (!this.ctx) return;
+    this.musicWanted = true;
+    this.musicTheme = theme;
+    if (!this.ctx || this.silenced) return; // starts on unsilence()
+    this._startMusicNow(theme);
+  }
+  _startMusicNow(theme = 'menu') {
+    if (!this.ctx || this.silenced) return;
     this.startAmbience();
     if (this.musicTimer && this.musicTheme === theme) return;
-    this.stopMusic();
+    this._stopMusicTimer();
     this.musicTheme = theme;
     const themes = {
       menu:   { root: 220.0, stepMs: 340 },  // A3, relaxed
@@ -418,7 +444,7 @@ class AudioEngine {
     const pluck = [0, -1, 2, -1, 0, -1, 3, -1, 0, -1, 2, -1, 1, -1, 2, -1];
     this.musicStep = 0;
     const tick = () => {
-      if (!this.ctx) return;
+      if (!this.ctx || this.silenced) return; // never schedule notes over an ad / in background
       const step = this.musicStep % 32;
       const bar = Math.floor(this.musicStep / 32) % 2;
       const shift = bar === 1 ? 1.125 : 1;
@@ -515,6 +541,10 @@ class AudioEngine {
   }
 
   stopMusic() {
+    this.musicWanted = false;
+    this._stopMusicTimer();
+  }
+  _stopMusicTimer() {
     if (this.musicTimer) {
       clearInterval(this.musicTimer);
       this.musicTimer = null;
