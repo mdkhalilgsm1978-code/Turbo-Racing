@@ -4,7 +4,7 @@
 // achievements and tuning constants live here.
 // ============================================================
 
-export const GAME_VERSION = '3.1.0';
+export const GAME_VERSION = '3.1.1';
 export const GITHUB_REPO = 'mdkhalilgsm1978-code/Turbo-Racing';
 
 // ------------------------------------------------------------

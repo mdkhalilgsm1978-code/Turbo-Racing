@@ -1,4 +1,4 @@
-// Turbo Racing — Unity Ads (v3.1.0)
+// Turbo Racing — Unity Ads (v3.1.1)
 // Banner: menu screens only. Rewarded: double coins on finish screen.
 // Interstitial: after every 3rd finished race (on leaving finish screen).
 // Reward granted ONLY on SDK COMPLETED. Web: complete no-op.
@@ -9,6 +9,7 @@ const MENU_SCREENS = new Set(['menu','levels','garage','shop','prerace','setting
 const KEY='turbo-racing-ads-races-finished';
 let plugin=null, native=false, initialized=false, initPromise=null, attempts=0;
 let ready={rewarded:false,interstitial:false}, bannerWanted=false, bannerShown=false, rewardedThisFinish=false;
+let bannerState='idle', bannerError='', bannerRetryTimer=null, bannerTries=0, initError='';
 const listeners=[];
 function detect(){ try{ const c=window.Capacitor; if(!c) return null;
   const isN=typeof c.isNativePlatform==='function'?c.isNativePlatform():(c.platform&&c.platform!=='web');
@@ -26,14 +27,22 @@ function wire(){ if(wired||!plugin||!plugin.addListener) return; wired=true;
   plugin.addListener('adLoaded',d=>{ if(!d)return;
     if(d.placementId===PLACEMENTS.rewarded)ready.rewarded=true;
     if(d.placementId===PLACEMENTS.interstitial)ready.interstitial=true; emit(); });
+  plugin.addListener('bannerLoaded',()=>{bannerState='loaded';bannerShown=true;bannerError='';clearTimeout(bannerRetryTimer);emit();});
+  plugin.addListener('bannerShown',()=>{bannerState='shown';bannerShown=true;emit();});
+  plugin.addListener('bannerFailedToLoad',d=>{bannerState='failed';bannerShown=false;bannerError=(d&&(d.error||d.message))||'no fill';emit();scheduleBannerRetry();});
   plugin.addListener('adFailedToLoad',d=>{ if(!d)return;
     if(d.placementId===PLACEMENTS.rewarded)ready.rewarded=false;
     if(d.placementId===PLACEMENTS.interstitial)ready.interstitial=false; emit(); }); }
+function scheduleBannerRetry(){ clearTimeout(bannerRetryTimer);
+  bannerRetryTimer=setTimeout(()=>{ if(bannerWanted&&initialized&&bannerState!=='shown'&&bannerState!=='loaded')applyBanner(); },15000); }
 function applyBanner(){ if(!native||!plugin) return;
-  if(bannerWanted&&initialized&&!bannerShown){ bannerShown=true;
-    plugin.showBanner({placementId:PLACEMENTS.banner}).catch(()=>{bannerShown=false;}); }
-  else if(!bannerWanted&&bannerShown){ bannerShown=false;
-    try{plugin.hideBanner();}catch(e){} } }
+  if(bannerWanted&&initialized&&bannerState!=='shown'&&bannerState!=='loaded'&&bannerState!=='loading'){
+    bannerState='loading'; bannerTries++; emit();
+    plugin.showBanner({placementId:PLACEMENTS.banner})
+      .then(()=>{ if(bannerState==='loading')bannerState='loaded'; bannerShown=true; emit(); })
+      .catch(e=>{ bannerState='failed'; bannerShown=false; bannerError=String((e&&e.message)||e||'no fill'); emit(); scheduleBannerRetry(); }); }
+  else if(!bannerWanted&&(bannerShown||bannerState==='loaded'||bannerState==='shown')){ bannerShown=false; bannerState='hidden'; clearTimeout(bannerRetryTimer);
+    try{plugin.hideBanner();}catch(e){} emit(); } }
 function onInit(){ if(initialized)return; initialized=true; attempts=0;
   preload('rewarded'); preload('interstitial'); applyBanner(); emit(); }
 export function initAds(){ refresh();
@@ -45,7 +54,7 @@ export function initAds(){ refresh();
   let p; try{p=plugin.initialize({gameId:GAME_ID,testMode:TEST_MODE});}catch(e){p=Promise.reject(e);}
   const timed=Promise.race([Promise.resolve(p),new Promise((_,rej)=>setTimeout(()=>rej(new Error('init timeout')),15000))]);
   initPromise=timed.then(()=>{initPromise=null;onInit();return true;}).catch(err=>{
-    console.warn('[TurboRacing] Unity Ads init failed',err); initPromise=null; attempts++;
+    initError=String((err&&err.message)||err); console.warn('[TurboRacing] Unity Ads init failed',err); emit(); initPromise=null; attempts++;
     setTimeout(()=>{if(!initialized)initAds();},Math.min(60000,5000*Math.pow(2,attempts-1))); return false; });
   return initPromise; }
 export function adsOnScreen(name){ bannerWanted=MENU_SCREENS.has(name); refresh(); applyBanner();
@@ -67,4 +76,7 @@ export async function maybeShowInterstitial(){ const n=racesFinished();
   try{ const r=await plugin.showAd({placementId:PLACEMENTS.interstitial});
     preload('interstitial'); return !!(r&&r.completed);
   }catch(e){ preload('interstitial'); return false; } }
+export function adsStatus(){ refresh();
+  if(!native) return 'Ads: Web (no ads)';
+  return `Ads: bridge=yes plugin=${plugin?'yes':'no'} init=${initialized} banner=${bannerState}${bannerError?' ('+bannerError+')':''} tries=${bannerTries} rewarded=${ready.rewarded?'ready':'loading'} interstitial=${ready.interstitial?'ready':'loading'}${initError&&!initialized?' initError='+initError:''}`; }
 export const ADS_CONFIG={GAME_ID,PLACEMENTS,TEST_MODE};
