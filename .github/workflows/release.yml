@@ -55,7 +55,9 @@ jobs:
           java-version: '17'
 
       - name: Install dependencies
-        run: npm ci
+        run: |
+          npm ci
+          npm install ./plugins/unity-ads
 
       - name: Build the web game
         run: npm run build
