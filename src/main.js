@@ -11,6 +11,7 @@ import { audio } from './audio.js';
 import { getSave } from './save.js';
 import { checkForUpdateDetailed } from './updateCheck.js';
 import { setLanguage } from './i18n.js';
+import { initAds } from './ads.js';
 
 const container = document.getElementById('game-container');
 const game = new Game(container);
@@ -25,6 +26,9 @@ game.vibrationEnabled = settings.vibration !== false;
 audio.setMusicVolume(settings.musicVolume);
 audio.setSfxVolume(settings.sfxVolume);
 input.setSteeringMode(settings.steering);
+
+// Unity Ads init in startup main path (never inside reset/settings).
+initAds();
 
 // Splash screen, then the main menu with the garage showcase.
 ui.splash();

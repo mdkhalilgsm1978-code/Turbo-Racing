@@ -21,6 +21,7 @@ import {
 import { audio } from './audio.js';
 import { t, setLanguage } from './i18n.js';
 import { formatTime } from './game.js';
+import { adsOnScreen, adsHideBanner, onAdsChange, rewardedReady, showRewarded, noteRaceFinished, maybeShowInterstitial } from './ads.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -178,6 +179,7 @@ export class UI {
     $('screen-finish').classList.add('hidden');
     $('speed-lines').classList.add('hidden');
     this.refreshTopBar();
+    adsOnScreen(name);
     audio.whoosh();
     const el = $(`screen-${name}`);
     gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.32, ease: 'power2.out' });
@@ -1006,6 +1008,7 @@ export class UI {
   }
 
   _startRace() {
+    adsHideBanner();
     audio.init();
     audio.click();
     const save = getSave();
@@ -1233,7 +1236,7 @@ export class UI {
       this.game.quitToMenu();
       this.showMainMenu();
     };
-    $('finish-next').onclick = () => {
+    $('finish-next').onclick = async () => { await maybeShowInterstitial();
       audio.click();
       const nextId = Math.min(30, this.preraceLevel.id + 1);
       if (this.preraceLevel.id >= 30) this.openLevels();
@@ -1248,8 +1251,18 @@ export class UI {
       this.input.reset();
       this.game.restartRace();
     };
-    $('finish-garage').onclick = () => { audio.click(); this.game.quitToMenu(); this.openGarage(); };
-    $('finish-menu').onclick = () => { audio.click(); this.game.quitToMenu(); this.showMainMenu(); };
+    $('finish-double').onclick = async () => {
+      if (this._doubled || !this._finishResults) return;
+      audio.click();
+      const done = await showRewarded();
+      if (done) { this._doubled = true; const bonus = this._finishResults.coins.total;
+        addCoins(bonus); this.toast(`🎬 Double coins! +🪙 ${fmt(bonus)}`); this.refreshTopBar(); }
+      else this.toast('🎬 Ad not completed — no bonus');
+      this._refreshDoubleBtn();
+    };
+    onAdsChange(() => this._refreshDoubleBtn());
+    $('finish-garage').onclick = async () => { audio.click(); await maybeShowInterstitial(); this.game.quitToMenu(); this.openGarage(); };
+    $('finish-menu').onclick = async () => { audio.click(); await maybeShowInterstitial(); this.game.quitToMenu(); this.showMainMenu(); };
   }
 
   openPause() {
@@ -1267,8 +1280,21 @@ export class UI {
     this.game.resume();
   }
 
+  _refreshDoubleBtn() {
+    const b = $('finish-double'); if (!b) return;
+    const total = this._finishResults ? this._finishResults.coins.total : 0;
+    b.classList.toggle('hidden', this._doubled || total <= 0);
+    b.disabled = !rewardedReady();
+    b.textContent = rewardedReady() ? `🎬 2X COINS +🪙 ${fmt(total)}` : '🎬 2X COINS (ad loading…)';
+  }
+
   _showFinish(results) {
     this.screen = 'finish';
+    adsHideBanner();
+    noteRaceFinished();
+    this._finishResults = results;
+    this._doubled = false;
+    this._refreshDoubleBtn();
     $('touch-controls').classList.add('hidden');
     $('speed-lines').classList.add('hidden');
     const ordinals = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
