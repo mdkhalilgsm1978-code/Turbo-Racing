@@ -1,0 +1,27 @@
+name: Unpack source zip
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack
+        run: |
+          mkdir -p /tmp/unpacked
+          unzip -o turbo-racing-src.zip -d /tmp/unpacked
+          ls -la /tmp/unpacked
+          count=$(find /tmp/unpacked -mindepth 1 -maxdepth 1 | wc -l)
+          first=$(find /tmp/unpacked -mindepth 1 -maxdepth 1 | head -n1)
+          if [ "$count" = "1" ] && [ -d "$first" ]; then SRC_DIR="$first"; else SRC_DIR="/tmp/unpacked"; fi
+          echo "SRC_DIR=$SRC_DIR"
+          ls -la "$SRC_DIR"
+          rm -rf "$SRC_DIR/.git"
+          cp -a "$SRC_DIR"/. .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then echo "No changes"; else git commit -m "Unpack turbo-racing-src.zip"; git push; fi
