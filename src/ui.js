@@ -1171,6 +1171,7 @@ export class UI {
     $('hud-position').textContent = hud.mode === 'timetrial' ? '⏱' : (ordinals[hud.position - 1] || hud.position);
     $('hud-position-total').textContent = hud.mode === 'timetrial' ? '' : `/${hud.totalCars}`;
     $('hud-lap').textContent = `LAP ${hud.lap}/${hud.totalLaps}`;
+    const dmg=$('hud-damage'); if(dmg){dmg.textContent=`💥 DAMAGE ${hud.damage||0}%`; dmg.style.borderColor=(hud.damage>=66?'#ff3b30':hud.damage>=33?'#ff9500':'#ffd60a');}
     $('hud-time').textContent = formatTime(hud.raceTime);
     $('hud-lap-time').textContent = `Lap ${formatTime(hud.lapTime)}`;
     $('hud-best').textContent = `Best ${formatTime(hud.trackBestLap)}`;

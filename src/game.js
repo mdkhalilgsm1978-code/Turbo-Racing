@@ -530,9 +530,9 @@ export class Game {
       audio.collision(strength);
       this.cameraShake = Math.min(0.7, strength * 0.9);
       if (strength > 0.25) this.vibrate(strength > 0.6 ? 'heavy' : 'medium');
-      if (this.mode === 'racing' && strength > 0.45 && this.raceTime - this._lastCrashAt > 1.2) {
+      if (this.mode === 'racing' && strength > 0.08 && this.raceTime - this._lastCrashAt > 0.8) {
         this._lastCrashAt = this.raceTime;
-        this._damage += strength * 55; // ~3 hard crashes = game over
+        this._damage = Math.min(100, this._damage + 16 + strength * 22); // 3 hard crashes = game over
         if (this._damage >= 100) this._gameOver('crash');
       }
     };
@@ -889,6 +889,8 @@ export class Game {
       this.physics.world.step(subDt);
     }
 
+    // --- Road edge barrier clamp: car can never leave the road ---
+    if (!finished) this._clampToRoad();
     // --- Sync visuals, progress, laps ---
     for (const car of this.cars) {
       this._syncModel(car);
@@ -961,6 +963,27 @@ export class Game {
     this.sun.target.position.set(pp.x, 0, pp.z);
   }
 
+  _clampToRoad() {
+    const ctrl = this.player.controller, body = ctrl.body;
+    const prog = this.track.getProgress(body.position);
+    const limit = this.track.halfWidth - 0.9;
+    if (Math.abs(prog.lateral) <= limit) return;
+    const side = Math.sign(prog.lateral), n = prog.sample.normal;
+    const excess = Math.abs(prog.lateral) - limit;
+    body.position.x -= n.x * side * excess;
+    body.position.z -= n.z * side * excess;
+    const outward = body.velocity.x * n.x * side + body.velocity.z * n.z * side;
+    if (outward > 0) { body.velocity.x -= n.x * side * outward; body.velocity.z -= n.z * side * outward; }
+    // Hitting the barrier at speed = crash damage (scraping counts too)
+    if (this.mode === 'racing' && Math.abs(ctrl.speed) > 7 && this.raceTime - this._lastCrashAt > 0.8) {
+      this._lastCrashAt = this.raceTime;
+      const hit = Math.min(1, Math.abs(ctrl.speed) / 28);
+      this._damage = Math.min(100, this._damage + 14 + hit * 20);
+      this.cameraShake = Math.min(0.7, 0.3 + hit * 0.4);
+      audio.collision(0.4 + hit * 0.6); this.vibrate('medium');
+      if (this._damage >= 100) this._gameOver('crash');
+    }
+  }
   _checkGameOver(dt, pCtrl) {
     if (!this._timeLimit) {
       const target = (this.track.length * this.totalLaps) / 18; // generous avg
@@ -1196,6 +1219,7 @@ export class Game {
       gemsCollected: this.coinField ? this.coinField.collectedGems : 0,
       comboCount: this.coinField ? this.coinField.comboCount : 0,
       comboMultiplier: this.coinField ? this.coinField.multiplier : 1,
+      damage: Math.round(this._damage || 0),
       comboFraction: this.coinField ? Math.max(0, this.coinField.comboTimer / 1.0) : 0
     };
   }

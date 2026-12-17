@@ -300,10 +300,10 @@ export function buildTrack(world, layout, options = {}) {
   group.add(gantry);
 
   // --- Barriers (visual + physics colliders) ---
-  const barrierOffset = halfW + 1.7;
+  const barrierOffset = halfW + 0.35;
   const segLen = 11;
   const segCount = Math.floor(length / segLen);
-  const barrierGeo = new THREE.BoxGeometry(0.55, 0.95, segLen + 0.6);
+  const barrierGeo = new THREE.BoxGeometry(0.7, 1.25, segLen + 1.2);
   const barrierMat = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.15 });
   const barriersMesh = new THREE.InstancedMesh(barrierGeo, barrierMat, segCount * 2);
   barriersMesh.castShadow = quality !== 'low';
