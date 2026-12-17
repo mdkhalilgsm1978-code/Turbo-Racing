@@ -21,7 +21,7 @@ import {
 import { audio } from './audio.js';
 import { t, setLanguage } from './i18n.js';
 import { formatTime } from './game.js';
-import { adsOnScreen, adsHideBanner, onAdsChange, rewardedReady, showRewarded, noteRaceFinished, maybeShowInterstitial, adsStatus } from './ads.js';
+import { adsOnScreen, adsHideBanner, onAdsChange, rewardedReady, showRewarded, noteRaceFinished, maybeShowInterstitial } from './ads.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
@@ -1125,7 +1125,6 @@ export class UI {
     setSeg('setting-language', s.language || 'en');
     $('setting-music').value = Math.round(s.musicVolume * 100);
     $('setting-sfx').value = Math.round(s.sfxVolume * 100);
-    const adsEl=$('ads-status'); if(adsEl) adsEl.textContent=adsStatus();
   }
 
   // ----------------------------------------------------------
@@ -1271,7 +1270,7 @@ export class UI {
       else this.toast('🎬 Ad not completed — no bonus');
       this._refreshDoubleBtn();
     };
-    onAdsChange(() => { this._refreshDoubleBtn(); this._refreshReviveBtn(); const el=$('ads-status'); if(el) el.textContent=adsStatus(); });
+    onAdsChange(() => { this._refreshDoubleBtn(); this._refreshReviveBtn(); });
 
     $('gameover-revive').onclick = async () => {
       if (this._reviveUsed) return;

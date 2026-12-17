@@ -1176,3 +1176,9 @@ input[type="range"] { accent-color: var(--forest); }
   text-shadow: 0 2px 0 rgba(58,36,16,0.9), 0 0 14px rgba(58,36,16,0.8);
 }
 .garage-panel { width: min(560px, 52vw); }
+
+/* Adsterra fallback banner: fixed bottom-center, visible only when ads.js adds .is-visible */
+.adsterra-banner{position:fixed;left:50%;transform:translateX(-50%);bottom:env(safe-area-inset-bottom,0px);width:320px;max-width:100vw;height:50px;z-index:15;overflow:hidden;visibility:hidden;pointer-events:none;display:flex;align-items:center;justify-content:center}
+.adsterra-banner.is-visible{visibility:visible;pointer-events:auto}
+.adsterra-banner.is-offscreen{display:none}
+.adsterra-banner iframe{border:0;display:block;max-width:100%}
