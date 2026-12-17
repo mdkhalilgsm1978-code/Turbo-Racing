@@ -1,4 +1,4 @@
-// Turbo Racing — Unity Ads (v3.1.1)
+// Turbo Racing — Unity Ads (v3.1.2)
 // Banner: menu screens only. Rewarded: double coins on finish screen.
 // Interstitial: after every 3rd finished race (on leaving finish screen).
 // Reward granted ONLY on SDK COMPLETED. Web: complete no-op.
@@ -9,6 +9,7 @@ const MENU_SCREENS = new Set(['menu','levels','garage','shop','prerace','setting
 const KEY='turbo-racing-ads-races-finished';
 let plugin=null, native=false, initialized=false, initPromise=null, attempts=0;
 let ready={rewarded:false,interstitial:false}, bannerWanted=false, bannerShown=false, rewardedThisFinish=false;
+let launchAdDone=false, launchAdShowing=false, launchTries=0, lastInterstitialAt=0;
 let bannerState='idle', bannerError='', bannerRetryTimer=null, bannerTries=0, initError='';
 const listeners=[];
 function detect(){ try{ const c=window.Capacitor; if(!c) return null;
@@ -19,14 +20,14 @@ function detect(){ try{ const c=window.Capacitor; if(!c) return null;
 function refresh(){ try{const c=window.Capacitor; native=!!c&&(typeof c.isNativePlatform==='function'?c.isNativePlatform():(c.platform&&c.platform!=='web'));}catch(e){} plugin=detect(); return native; }
 function emit(){ listeners.slice().forEach(f=>{try{f()}catch(e){}}); }
 function preload(k){ if(!native||!initialized||!plugin) return;
-  plugin.loadAd({placementId:PLACEMENTS[k]}).then(()=>{ready[k]=true;emit();})
+  plugin.loadAd({placementId:PLACEMENTS[k]}).then(()=>{ready[k]=true;emit(); if(k==='interstitial')tryLaunchAd();})
   .catch(()=>{ready[k]=false;emit(); setTimeout(()=>{if(native&&initialized&&!ready[k])preload(k);},15000);}); }
 let wired=false;
 function wire(){ if(wired||!plugin||!plugin.addListener) return; wired=true;
   plugin.addListener('initialized',()=>onInit());
   plugin.addListener('adLoaded',d=>{ if(!d)return;
     if(d.placementId===PLACEMENTS.rewarded)ready.rewarded=true;
-    if(d.placementId===PLACEMENTS.interstitial)ready.interstitial=true; emit(); });
+    if(d.placementId===PLACEMENTS.interstitial){ready.interstitial=true; tryLaunchAd();} emit(); });
   plugin.addListener('bannerLoaded',()=>{bannerState='loaded';bannerShown=true;bannerError='';clearTimeout(bannerRetryTimer);emit();});
   plugin.addListener('bannerShown',()=>{bannerState='shown';bannerShown=true;emit();});
   plugin.addListener('bannerFailedToLoad',d=>{bannerState='failed';bannerShown=false;bannerError=(d&&(d.error||d.message))||'no fill';emit();scheduleBannerRetry();});
@@ -44,7 +45,12 @@ function applyBanner(){ if(!native||!plugin) return;
   else if(!bannerWanted&&(bannerShown||bannerState==='loaded'||bannerState==='shown')){ bannerShown=false; bannerState='hidden'; clearTimeout(bannerRetryTimer);
     try{plugin.hideBanner();}catch(e){} emit(); } }
 function onInit(){ if(initialized)return; initialized=true; attempts=0;
-  preload('rewarded'); preload('interstitial'); applyBanner(); emit(); }
+  preload('rewarded'); preload('interstitial'); applyBanner(); emit(); tryLaunchAd(); }
+async function tryLaunchAd(){ if(launchAdDone||launchAdShowing||!native||!initialized||!plugin) return;
+  if(!ready.interstitial){ if(launchTries<10){launchTries++; setTimeout(tryLaunchAd,3000);} return; }
+  launchAdDone=true; launchAdShowing=true; ready.interstitial=false; emit();
+  try{ await plugin.showAd({placementId:PLACEMENTS.interstitial}); }catch(e){}
+  lastInterstitialAt=Date.now(); launchAdShowing=false; preload('interstitial'); emit(); }
 export function initAds(){ refresh();
   if(!native) return Promise.resolve(false);
   if(!plugin){ if(attempts<5){attempts++; setTimeout(()=>{initPromise=null;initAds();},5000*attempts);} return Promise.resolve(false); }
@@ -62,19 +68,19 @@ export function adsOnScreen(name){ bannerWanted=MENU_SCREENS.has(name); refresh(
 export function adsHideBanner(){ bannerWanted=false; applyBanner(); }
 export function onAdsChange(fn){ if(typeof fn==='function')listeners.push(fn); }
 export function rewardedReady(){ return native&&initialized&&ready.rewarded; }
-export async function showRewarded(){ if(!rewardedReady()) return false;
+export async function showRewarded(markFinish=true){ if(!rewardedReady()) return false;
   ready.rewarded=false; emit();
   try{ const r=await plugin.showAd({placementId:PLACEMENTS.rewarded});
-    const done=!!(r&&r.completed); if(done)rewardedThisFinish=true; preload('rewarded'); return done;
+    const done=!!(r&&r.completed); if(done&&markFinish)rewardedThisFinish=true; preload('rewarded'); return done;
   }catch(e){ preload('rewarded'); return false; } }
 function racesFinished(){ try{return Math.max(0,parseInt(localStorage.getItem(KEY),10)||0);}catch(e){return 0;} }
 export function noteRaceFinished(){ rewardedThisFinish=false;
   const n=racesFinished()+1; try{localStorage.setItem(KEY,String(n));}catch(e){} return n; }
 export async function maybeShowInterstitial(){ const n=racesFinished();
-  if(!native||!initialized||!ready.interstitial||n<3||n%3!==0||rewardedThisFinish) return false;
+  if(!native||!initialized||!ready.interstitial||n<3||n%3!==0||rewardedThisFinish||Date.now()-lastInterstitialAt<60000) return false;
   ready.interstitial=false; emit();
   try{ const r=await plugin.showAd({placementId:PLACEMENTS.interstitial});
-    preload('interstitial'); return !!(r&&r.completed);
+    lastInterstitialAt=Date.now(); preload('interstitial'); return !!(r&&r.completed);
   }catch(e){ preload('interstitial'); return false; } }
 export function adsStatus(){ refresh();
   if(!native) return 'Ads: Web (no ads)';

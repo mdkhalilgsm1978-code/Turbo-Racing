@@ -227,6 +227,13 @@ export class UI {
     $('btn-levels').onclick = () => { audio.click(); this.openLevels(); };
     $('btn-garage').onclick = () => { audio.click(); this.openGarage(); };
     $('btn-shop').onclick = () => { audio.click(); this.openShop(); };
+    const freeCoins = async (btn) => { if (!rewardedReady()) { this.toast('🎬 Ad loading… try again in a moment'); return; }
+      btn.disabled = true; const done = await showRewarded(false);
+      if (done) { addCoins(100); this.toast('🎬 +🪙 100 coins! Watch again for more'); this.refreshTopBar(); }
+      else this.toast('Ad not completed — no coins');
+      this._refreshFreeCoins(); };
+    ['btn-free-coins','btn-free-coins-shop'].forEach(id=>{ const b=$(id); if(b) b.onclick=()=>{audio.click(); freeCoins(b);}; });
+    onAdsChange(()=>this._refreshFreeCoins()); this._refreshFreeCoins();
     $('btn-settings').onclick = () => { audio.click(); this.openSettings(); };
     $('btn-achievements').onclick = () => { audio.click(); this.openShop(); };
     document.querySelector('.player-chip').style.cursor = 'pointer';
@@ -240,6 +247,8 @@ export class UI {
     });
   }
 
+  _refreshFreeCoins() { const ready = rewardedReady();
+    [['btn-free-coins','🎬 FREE COINS +🪙100'],['btn-free-coins-shop','WATCH AD +🪙100']].forEach(([id,label])=>{ const b=$(id); if(!b)return; b.disabled=!ready; b.textContent=ready?label:label+' (ad loading…)'; }); }
   showMainMenu() {
     const save = getSave();
     const car = getCar(save.selectedCar);
